@@ -1,0 +1,40 @@
+{
+  "name": "fixloop",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "turbo run test:unit",
+    "test:integration": "pnpm --filter @fixloop/api test:integration",
+    "test:all": "pnpm test:unit && pnpm test:integration",
+    "infra:up": "docker compose up -d postgres valkey mailpit",
+    "infra:down": "docker compose down",
+    "db:migrate": "pnpm --filter @fixloop/api db:migrate",
+    "db:seed": "pnpm --filter @fixloop/api db:seed",
+    "db:reset": "bash ./infra/scripts/db-reset.sh && pnpm db:migrate && pnpm db:seed",
+    "contracts:generate": "pnpm --filter @fixloop/contracts generate:openapi",
+    "contracts:verify": "pnpm --filter @fixloop/contracts verify:openapi"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.10.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

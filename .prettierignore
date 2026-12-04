@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.next/
+coverage/
+var/
+pnpm-lock.yaml
+apps/api/drizzle/
+apps/web/next-env.d.ts
+docs/api/openapi.yaml
+FixLoop_Product_Requirements_and_Engineering_Specification.md

@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: fixloop-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fixloop_migrator
+      POSTGRES_PASSWORD: fixloop_migrator_dev_pw
+      POSTGRES_DB: fixloop_dev
+    ports:
+      - '127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432'
+    volumes:
+      - fixloop_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fixloop_migrator -d fixloop_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    container_name: fixloop-valkey
+    restart: unless-stopped
+    command:
+      - valkey-server
+      - --requirepass
+      - fixloop_valkey_dev_pw
+      - --maxmemory
+      - 96mb
+      - --maxmemory-policy
+      - noeviction
+      - --appendonly
+      - 'yes'
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - fixloop_valkeydata:/data
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    healthcheck:
+      test: ['CMD', 'valkey-cli', '-a', 'fixloop_valkey_dev_pw', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: fixloop-mailpit
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: fixloop-clamav
+    profiles: ['security']
+    ports:
+      - '127.0.0.1:3310:3310'
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+volumes:
+  fixloop_pgdata:
+  fixloop_valkeydata:

@@ -1,0 +1,221 @@
+openapi: 3.1.0
+info:
+  title: FixLoop API
+  version: 1.0.0
+  description: Versioned REST API for FixLoop local repair-services marketplace.
+servers:
+  - url: http://localhost:4000
+    description: Local development API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas: {}
+  parameters: {}
+paths:
+  /api/v1/health/live:
+    get:
+      tags:
+        - Health
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        enum:
+                          - ok
+                      service:
+                        type: string
+                      timestamp:
+                        type: string
+                    required:
+                      - status
+                      - service
+                      - timestamp
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/health/ready:
+    get:
+      tags:
+        - Health
+      summary: Readiness probe checking PostgreSQL and Valkey
+      responses:
+        "200":
+          description: All core dependencies are healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        enum:
+                          - ready
+                          - degraded
+                      checks:
+                        type: object
+                        properties:
+                          postgres:
+                            type: string
+                            enum:
+                              - up
+                              - down
+                          valkey:
+                            type: string
+                            enum:
+                              - up
+                              - down
+                        required:
+                          - postgres
+                          - valkey
+                      timestamp:
+                        type: string
+                    required:
+                      - status
+                      - checks
+                      - timestamp
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+        "503":
+          description: One or more required dependencies are unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+webhooks: {}

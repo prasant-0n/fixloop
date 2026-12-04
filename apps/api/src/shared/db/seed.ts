@@ -1,0 +1,36 @@
+import { createDbClient } from './client.js';
+import { systemSettings } from './schema.js';
+
+async function seed() {
+  const connectionString =
+    process.env.MIGRATION_DATABASE_URL ??
+    process.env.DATABASE_URL ??
+    'postgresql://fixloop_migrator:fixloop_migrator_dev_pw@127.0.0.1:5433/fixloop_dev';
+
+  const { pool, db } = createDbClient(connectionString);
+  try {
+    await db
+      .insert(systemSettings)
+      .values({
+        key: 'pilot_config',
+        value: {
+          country: 'IN',
+          currency: 'INR',
+          timezone: 'Asia/Kolkata',
+          operatingModel: 'CONTROLLED_HYBRID_AC',
+          pilotCity: 'Bengaluru',
+        },
+        description: 'Phase 0 ratified pilot launch configuration',
+      })
+      .onConflictDoNothing();
+
+    console.log('Database seed completed idempotently.');
+  } finally {
+    await pool.end();
+  }
+}
+
+seed().catch((error) => {
+  console.error('Seed failed:', error);
+  process.exit(1);
+});

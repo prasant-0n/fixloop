@@ -1,0 +1,13 @@
+:root {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-subtle: #e2e8f0;
+  --accent-primary: #0f766e;
+  --accent-primary-hover: #0d5e57;
+  --status-confirmed: #15803d;
+  --status-warning: #b45309;
+  --status-danger: #b91c1c;
+}
