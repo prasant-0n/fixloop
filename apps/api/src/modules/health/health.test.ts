@@ -14,13 +14,21 @@ const testEnv = loadApiEnv({
 
 const silentLogger = createLogger({ name: 'api-unit-test', level: 'silent' });
 
+const mockValkey = {
+  ping: vi.fn(),
+  get: vi.fn(),
+  set: vi.fn(),
+  call: vi.fn(),
+  status: 'end',
+} as never;
+
 describe('Health endpoints & error sanitization', () => {
   it('returns 200 on /api/v1/health/live with requestId envelope', async () => {
     const app = createApp({
       env: testEnv,
       logger: silentLogger,
       pool: { query: vi.fn() } as never,
-      valkey: { ping: vi.fn() } as never,
+      valkey: mockValkey,
     });
 
     const res = await request(app).get('/api/v1/health/live');
@@ -36,7 +44,7 @@ describe('Health endpoints & error sanitization', () => {
       env: testEnv,
       logger: silentLogger,
       pool: { query: vi.fn().mockRejectedValue(new Error('pg down')) } as never,
-      valkey: { ping: vi.fn().mockResolvedValue('PONG') } as never,
+      valkey: { ...mockValkey, ping: vi.fn().mockResolvedValue('PONG') } as never,
     });
 
     const res = await request(app).get('/api/v1/health/ready');
@@ -50,7 +58,7 @@ describe('Health endpoints & error sanitization', () => {
       env: testEnv,
       logger: silentLogger,
       pool: { query: vi.fn() } as never,
-      valkey: { ping: vi.fn() } as never,
+      valkey: mockValkey,
       extraRoutes: (expressApp) => {
         expressApp.get('/boom', () => {
           throw new Error('SECRET_DB_PASSWORD_LEAK');

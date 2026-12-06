@@ -1,5 +1,6 @@
 import { createDbClient } from './client.js';
-import { systemSettings } from './schema.js';
+import { systemSettings } from './schema/index.js';
+import { seedRbacCatalog } from './seed-rbac.js';
 
 async function seed() {
   const connectionString =
@@ -24,7 +25,9 @@ async function seed() {
       })
       .onConflictDoNothing();
 
-    console.log('Database seed completed idempotently.');
+    await seedRbacCatalog(db);
+
+    console.log('Database seed (pilot_config + RBAC catalog) completed idempotently.');
   } finally {
     await pool.end();
   }

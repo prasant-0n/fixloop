@@ -218,4 +218,1637 @@ paths:
                   - success
                   - error
                   - meta
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a customer, technician, or provider manager account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 255
+                  format: email
+                password:
+                  type: string
+                  minLength: 10
+                  maxLength: 128
+                  pattern: "[A-Z]"
+                fullName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                phone:
+                  type: string
+                  pattern: ^(\+91)?[6-9]\d{9}$
+                role:
+                  type: string
+                  enum:
+                    - CUSTOMER
+                    - TECHNICIAN
+                    - PROVIDER_MANAGER
+                  default: CUSTOMER
+                acceptedPrivacyNotice:
+                  type: boolean
+                  enum:
+                    - true
+                acceptedTerms:
+                  type: boolean
+                  enum:
+                    - true
+              required:
+                - email
+                - password
+                - fullName
+                - acceptedPrivacyNotice
+                - acceptedTerms
+              additionalProperties: false
+      responses:
+        "201":
+          description: Account created pending email verification
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+                      accountStatus:
+                        type: string
+                        enum:
+                          - PENDING_EMAIL_VERIFICATION
+                          - ACTIVE
+                          - SUSPENDED
+                          - DEACTIVATED
+                          - DELETION_PENDING
+                          - ANONYMIZED
+                      verificationRequired:
+                        type: boolean
+                    required:
+                      - userId
+                      - email
+                      - accountStatus
+                      - verificationRequired
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+        "409":
+          description: Email or phone already registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+  /api/v1/auth/verify-email:
+    post:
+      tags:
+        - Auth
+      summary: Verify email address using single-use verification token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 16
+                  maxLength: 256
+              required:
+                - token
+              additionalProperties: false
+      responses:
+        "200":
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+        "400":
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Authenticate and obtain short-lived access token + rotating HttpOnly
+        refresh cookie
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 255
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+              required:
+                - email
+                - password
+              additionalProperties: false
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      accessToken:
+                        type: string
+                      expiresInSeconds:
+                        type: integer
+                        exclusiveMinimum: 0
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          email:
+                            type: string
+                            format: email
+                          fullName:
+                            type: string
+                          phone:
+                            type:
+                              - string
+                              - "null"
+                          accountStatus:
+                            type: string
+                            enum:
+                              - PENDING_EMAIL_VERIFICATION
+                              - ACTIVE
+                              - SUSPENDED
+                              - DEACTIVATED
+                              - DELETION_PENDING
+                              - ANONYMIZED
+                          emailVerified:
+                            type: boolean
+                          phoneVerified:
+                            type: boolean
+                          roles:
+                            type: array
+                            items:
+                              type: string
+                              enum:
+                                - CUSTOMER
+                                - TECHNICIAN
+                                - PROVIDER_MANAGER
+                                - MODERATOR
+                                - SUPPORT_AGENT
+                                - ADMIN
+                                - SUPER_ADMIN
+                          permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                          - id
+                          - email
+                          - fullName
+                          - phone
+                          - accountStatus
+                          - emailVerified
+                          - phoneVerified
+                          - roles
+                          - permissions
+                    required:
+                      - accessToken
+                      - expiresInSeconds
+                      - user
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+  /api/v1/auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Rotate HttpOnly refresh cookie and issue a fresh access token
+      responses:
+        "200":
+          description: Session rotated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      accessToken:
+                        type: string
+                      expiresInSeconds:
+                        type: integer
+                        exclusiveMinimum: 0
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          email:
+                            type: string
+                            format: email
+                          fullName:
+                            type: string
+                          phone:
+                            type:
+                              - string
+                              - "null"
+                          accountStatus:
+                            type: string
+                            enum:
+                              - PENDING_EMAIL_VERIFICATION
+                              - ACTIVE
+                              - SUSPENDED
+                              - DEACTIVATED
+                              - DELETION_PENDING
+                              - ANONYMIZED
+                          emailVerified:
+                            type: boolean
+                          phoneVerified:
+                            type: boolean
+                          roles:
+                            type: array
+                            items:
+                              type: string
+                              enum:
+                                - CUSTOMER
+                                - TECHNICIAN
+                                - PROVIDER_MANAGER
+                                - MODERATOR
+                                - SUPPORT_AGENT
+                                - ADMIN
+                                - SUPER_ADMIN
+                          permissions:
+                            type: array
+                            items:
+                              type: string
+                        required:
+                          - id
+                          - email
+                          - fullName
+                          - phone
+                          - accountStatus
+                          - emailVerified
+                          - phoneVerified
+                          - roles
+                          - permissions
+                    required:
+                      - accessToken
+                      - expiresInSeconds
+                      - user
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+        "401":
+          description: Invalid, expired, or reused refresh token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Revoke current session and clear refresh cookie
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/logout-all:
+    post:
+      tags:
+        - Auth
+      summary: Revoke all sessions for the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All sessions revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/forgot-password:
+    post:
+      tags:
+        - Auth
+      summary: Request password reset link (uniform response prevents account
+        enumeration)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 255
+                  format: email
+              required:
+                - email
+              additionalProperties: false
+      responses:
+        "200":
+          description: Reset instructions dispatched if account exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/reset-password:
+    post:
+      tags:
+        - Auth
+      summary: Reset password using single-use reset token and revoke all sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 16
+                  maxLength: 256
+                newPassword:
+                  type: string
+                  minLength: 10
+                  maxLength: 128
+                  pattern: "[A-Z]"
+              required:
+                - token
+                - newPassword
+              additionalProperties: false
+      responses:
+        "200":
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/verify-phone/send:
+    post:
+      tags:
+        - Auth
+      summary: Send phone verification OTP using configured SMS adapter (dev logger in
+        MVP)
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  pattern: ^(\+91)?[6-9]\d{9}$
+              required:
+                - phone
+              additionalProperties: false
+      responses:
+        "200":
+          description: OTP dispatched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/verify-phone/confirm:
+    post:
+      tags:
+        - Auth
+      summary: Confirm phone verification OTP
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  pattern: ^(\+91)?[6-9]\d{9}$
+                otp:
+                  type: string
+                  pattern: ^\d{6}$
+              required:
+                - phone
+                - otp
+              additionalProperties: false
+      responses:
+        "200":
+          description: Phone verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Get authenticated user profile, roles, and permissions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+                      fullName:
+                        type: string
+                      phone:
+                        type:
+                          - string
+                          - "null"
+                      accountStatus:
+                        type: string
+                        enum:
+                          - PENDING_EMAIL_VERIFICATION
+                          - ACTIVE
+                          - SUSPENDED
+                          - DEACTIVATED
+                          - DELETION_PENDING
+                          - ANONYMIZED
+                      emailVerified:
+                        type: boolean
+                      phoneVerified:
+                        type: boolean
+                      roles:
+                        type: array
+                        items:
+                          type: string
+                          enum:
+                            - CUSTOMER
+                            - TECHNICIAN
+                            - PROVIDER_MANAGER
+                            - MODERATOR
+                            - SUPPORT_AGENT
+                            - ADMIN
+                            - SUPER_ADMIN
+                      permissions:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      - id
+                      - email
+                      - fullName
+                      - phone
+                      - accountStatus
+                      - emailVerified
+                      - phoneVerified
+                      - roles
+                      - permissions
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/sessions:
+    get:
+      tags:
+        - Auth
+      summary: List active sessions for authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active sessions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      sessions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            userAgent:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            expiresAt:
+                              type: string
+                            current:
+                              type: boolean
+                          required:
+                            - id
+                            - userAgent
+                            - createdAt
+                            - expiresAt
+                            - current
+                    required:
+                      - sessions
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/auth/sessions/{sessionId}:
+    delete:
+      tags:
+        - Auth
+      summary: Revoke a specific session owned by the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: sessionId
+          in: path
+      responses:
+        "200":
+          description: Session revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/users/{userId}/roles:
+    post:
+      tags:
+        - Admin IAM
+      summary: Assign a role to a user (audited; privileged roles require SUPER_ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                roleKey:
+                  type: string
+                  enum:
+                    - CUSTOMER
+                    - TECHNICIAN
+                    - PROVIDER_MANAGER
+                    - MODERATOR
+                    - SUPPORT_AGENT
+                    - ADMIN
+                    - SUPER_ADMIN
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - roleKey
+                - reason
+              additionalProperties: false
+      responses:
+        "200":
+          description: Role assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/users/{userId}/status:
+    patch:
+      tags:
+        - Admin IAM
+      summary: Update user account status with mandatory audit reason
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accountStatus:
+                  type: string
+                  enum:
+                    - ACTIVE
+                    - SUSPENDED
+                    - DEACTIVATED
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - accountStatus
+                - reason
+              additionalProperties: false
+      responses:
+        "200":
+          description: Account status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}

@@ -6,7 +6,7 @@ import { createApp } from './app.js';
 
 const env = loadApiEnv();
 const logger = createLogger({ name: 'fixloop-api', level: env.LOG_LEVEL });
-const { pool } = createDbClient(env.DATABASE_URL);
+const { pool, db } = createDbClient(env.DATABASE_URL);
 const valkey = createValkeyClient(env.VALKEY_URL);
 
 async function bootstrap() {
@@ -16,7 +16,7 @@ async function bootstrap() {
     logger.warn({ err }, 'Initial Valkey connection failed; health readiness will report degraded');
   }
 
-  const app = createApp({ env, logger, pool, valkey });
+  const app = createApp({ env, logger, pool, db, valkey });
   const server = app.listen(env.API_PORT, () => {
     logger.info({ port: env.API_PORT, nodeEnv: env.NODE_ENV }, 'FixLoop API listening');
   });

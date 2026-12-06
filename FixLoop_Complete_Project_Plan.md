@@ -695,7 +695,8 @@ flowchart TD
 
 ### 8.2 Design System, Tokens & Engineering Rules
 
-- **Foundation:** Tailwind CSS v4 (or v3.4 LTS) + `shadcn/ui` (Radix Primitives for built-in keyboard navigation, focus traps, ARIA roles) + `lucide-react` icons.
+- **Foundation:** Tailwind CSS v4 + `@fixloop/ui` (Radix UI primitives + `class-variance-authority` + `@tanstack/react-table` + `react-day-picker` + `cmdk` + `sonner` + `recharts` + `@tailwindcss/typography` + `tw-animate-css` + `lucide-react` at uniform `16px/18px` `1.5` stroke).
+- **Mandatory `/unslop` Craft Baseline ([design-system.md](./docs/design/design-system.md)):** Every UI screen must follow the FixLoop warm-workshop design direction (`#f7f6f2` canvas, `#ffffff` cards, `#18181b` primary ink, `#0f766e` single accent, `Plus Jakarta Sans` + `JetBrains Mono` `tabular-nums`, `4px` spacing grid, weights `400–600`, sentence case, zero emojis/glows/hue-gradients, `cubic-bezier(0.22, 1, 0.36, 1)` motion).
 - **Design Tokens:** Define CSS custom properties in `packages/ui/tokens.css` for semantic surfaces (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--status-confirmed`, `--status-warning`, `--status-danger`) rather than raw hex codes scattered in components.
 - **Data Fetching & State Rules:**
   - Server State: **TanStack Query v5** with structured query key factories (`queryKeys.bookings.detail(id)`).
