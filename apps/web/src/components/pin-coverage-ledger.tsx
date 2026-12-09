@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { PinCoverageSummaryDto } from '@fixloop/contracts';
 import { ArrowRight, Check, Lock, ShieldCheck, Unlock } from 'lucide-react';
+import { apiRequest } from '@/lib/api-client';
 import {
   Button,
   Input,
@@ -14,74 +16,58 @@ import {
   SelectValue,
 } from '@fixloop/ui';
 
-interface PinClusterInfo {
-  city: string;
-  cluster: string;
-  verifiedTechs: number;
-  medianQuoteMins: number;
-  categories: ReadonlyArray<string>;
-}
-
-const PILOT_CLUSTERS: Record<string, PinClusterInfo> = {
-  '560034': {
-    city: 'Bengaluru',
-    cluster: 'Koramangala & HSR North',
-    verifiedTechs: 14,
-    medianQuoteMins: 14,
-    categories: ['ac', 'electrical', 'plumbing', 'appliance'],
-  },
-  '560038': {
-    city: 'Bengaluru',
-    cluster: 'Indiranagar & Domlur',
-    verifiedTechs: 11,
-    medianQuoteMins: 16,
-    categories: ['ac', 'electrical', 'plumbing', 'appliance'],
-  },
-  '560102': {
-    city: 'Bengaluru',
-    cluster: 'HSR Layout & Bellandur',
-    verifiedTechs: 9,
-    medianQuoteMins: 18,
-    categories: ['ac', 'electrical', 'plumbing', 'appliance'],
-  },
-  '411001': {
-    city: 'Pune',
-    cluster: 'Pune Camp & Koregaon Park',
-    verifiedTechs: 8,
-    medianQuoteMins: 19,
-    categories: ['ac', 'electrical', 'plumbing'],
-  },
-  '500081': {
-    city: 'Hyderabad',
-    cluster: 'Madhapur & HITEC City',
-    verifiedTechs: 10,
-    medianQuoteMins: 21,
-    categories: ['ac', 'electrical', 'appliance'],
-  },
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  ac: 'AC & HVAC Repair',
-  electrical: 'Home Electrical',
-  plumbing: 'Plumbing',
-  appliance: 'Appliance Repair',
-};
+const DEFAULT_CATEGORIES: ReadonlyArray<{ slug: string; name: string }> = [
+  { slug: 'ac-hvac', name: 'AC & HVAC Repair' },
+  { slug: 'electrical', name: 'Home Electrical' },
+  { slug: 'plumbing', name: 'Plumbing' },
+  { slug: 'appliance-repair', name: 'Home Appliance Repair' },
+];
 
 const LIFECYCLE_STATES = ['REQUESTED', 'QUOTED', 'LOCKED', 'CHECKED_IN', 'COMPLETED'] as const;
 
-export function PinCoverageLedger() {
+export function PinCoverageLedger({
+  categories = DEFAULT_CATEGORIES,
+}: {
+  categories?: ReadonlyArray<{ slug: string; name: string }>;
+}) {
   const [pin, setPin] = useState('560034');
-  const [category, setCategory] = useState('ac');
+  const [category, setCategory] = useState(categories[0]?.slug ?? 'ac-hvac');
   const [ledgerMode, setLedgerMode] = useState<'masked' | 'confirmed'>('masked');
+  const [coverage, setCoverage] = useState<PinCoverageSummaryDto | null>(null);
+  const [checking, setChecking] = useState(false);
 
-  const clusterInfo = useMemo(() => {
-    const clean = pin.trim();
-    if (!/^\d{6}$/.test(clean)) return null;
-    return PILOT_CLUSTERS[clean] ?? null;
-  }, [pin]);
+  const pinIsValidFormat = /^[1-9]\d{5}$/.test(pin.trim());
 
-  const pinIsValidFormat = /^\d{6}$/.test(pin.trim());
-  const categoryCovered = clusterInfo ? clusterInfo.categories.includes(category) : false;
+  useEffect(() => {
+    if (!pinIsValidFormat) {
+      setCoverage(null);
+      return;
+    }
+    let active = true;
+    setChecking(true);
+    void apiRequest<PinCoverageSummaryDto>(`/coverage/${pin.trim()}`, {
+      skipAuthRefresh: true,
+    })
+      .then((res) => {
+        if (active) setCoverage(res);
+      })
+      .catch(() => {
+        if (active) setCoverage(null);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pin, pinIsValidFormat]);
+
+  const activeCategoryName = categories.find((c) => c.slug === category)?.name ?? category;
+  const categoryCovered = coverage
+    ? coverage.availableCategories.some((c) => c.slug === category)
+    : false;
+  const totalVerifiedPros =
+    (coverage?.verifiedTechniciansCount ?? 0) + (coverage?.verifiedOrganizationsCount ?? 0);
 
   return (
     <section
@@ -130,9 +116,9 @@ export function PinCoverageLedger() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-[rgba(237,237,237,0.14)] bg-[#19191b] text-[#ededed]">
-                    {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                      <SelectItem key={key} value={key} className="focus:bg-[#232325]">
-                        {label}
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.slug} value={cat.slug} className="focus:bg-[#232325]">
+                        {cat.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -143,30 +129,34 @@ export function PinCoverageLedger() {
             <div className="border-t border-[rgba(237,237,237,0.08)] pt-4">
               {!pinIsValidFormat ? (
                 <p className="font-mono text-xs text-[#85858b]">
-                  Enter a 6-digit Indian PIN code (try 560034, 560038, 411001, or 500081).
+                  Enter a valid 6-digit Indian PIN code (for example 560034 or 560038).
                 </p>
-              ) : clusterInfo && categoryCovered ? (
+              ) : checking ? (
+                <p className="font-mono text-xs text-[#85858b]">
+                  Checking verified providers for PIN {pin}...
+                </p>
+              ) : coverage && coverage.isServiceable && categoryCovered ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="inline-flex items-center gap-2 font-medium text-[#4cc38a]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#4cc38a]" />
-                      Active cluster · {clusterInfo.city}
+                      Active cluster · {coverage.city ?? 'India'}
                     </span>
                     <span className="font-mono tabular-nums text-[#a1a1a6]">
-                      {clusterInfo.cluster}
+                      PIN {coverage.pincode}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 divide-x divide-[rgba(237,237,237,0.08)] rounded-[8px] border border-[rgba(237,237,237,0.08)] bg-[#141415]">
                     <div className="px-3 py-2.5">
-                      <p className="text-[11px] text-[#85858b]">Verified workshops</p>
+                      <p className="text-[11px] text-[#85858b]">Verified technicians</p>
                       <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#ededed]">
-                        {clusterInfo.verifiedTechs} active
+                        {coverage.verifiedTechniciansCount} active
                       </p>
                     </div>
                     <div className="px-3 py-2.5">
-                      <p className="text-[11px] text-[#85858b]">Median first quote</p>
+                      <p className="text-[11px] text-[#85858b]">Verified organizations</p>
                       <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#ededed]">
-                        {clusterInfo.medianQuoteMins} min (IST)
+                        {coverage.verifiedOrganizationsCount} active
                       </p>
                     </div>
                   </div>
@@ -181,11 +171,16 @@ export function PinCoverageLedger() {
                     </Link>
                   </Button>
                 </div>
-              ) : (
+              ) : coverage && totalVerifiedPros > 0 ? (
                 <p className="text-xs leading-5 text-[#f59e0b]">
-                  {clusterInfo
-                    ? `${CATEGORY_LABELS[category]} is not active in ${clusterInfo.city} (${pin}) yet.`
-                    : `PIN ${pin} is outside active pilot clusters. Current pilot coverage: 560034, 560038, 560102, 411001, 500081.`}
+                  {activeCategoryName} does not have an approved specialist in PIN {pin} yet (
+                  {totalVerifiedPros} verified provider{totalVerifiedPros === 1 ? '' : 's'} active
+                  for other trades).
+                </p>
+              ) : (
+                <p className="text-xs leading-5 text-[#a1a1a6]">
+                  No KYC-approved providers currently registered for PIN {pin}. Register as a
+                  technician or workshop to open coverage here.
                 </p>
               )}
             </div>

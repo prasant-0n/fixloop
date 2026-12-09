@@ -49,6 +49,10 @@ import { TechniciansRepository } from './modules/technicians/technicians.reposit
 import { TechniciansService } from './modules/technicians/technicians.service.js';
 import { TechniciansController } from './modules/technicians/technicians.controller.js';
 import { createTechniciansRouters } from './modules/technicians/technicians.routes.js';
+import { CatalogueRepository } from './modules/catalogue/catalogue.repository.js';
+import { CatalogueService } from './modules/catalogue/catalogue.service.js';
+import { CatalogueController } from './modules/catalogue/catalogue.controller.js';
+import { createCatalogueRouters } from './modules/catalogue/catalogue.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -57,7 +61,7 @@ export interface AppDependencies {
   logger: Logger;
   pool: Pick<Pool, 'query'>;
   db?: Database;
-  valkey: Pick<Redis, 'ping' | 'get' | 'set' | 'call' | 'status'>;
+  valkey: Pick<Redis, 'ping' | 'get' | 'set' | 'del' | 'call' | 'status'>;
   emailPort?: EmailPort;
   smsPort?: SmsPort;
   storagePort?: StoragePort;
@@ -217,13 +221,31 @@ export function createApp(deps: AppDependencies): Express {
 
     const filesRouter = createFilesRouter(fileStorageService, authenticate);
 
+    const catalogueRepo = new CatalogueRepository(deps.db);
+    const catalogueService = new CatalogueService({
+      repo: catalogueRepo,
+      organizationsFacade,
+      valkey: deps.valkey,
+      logger: deps.logger,
+    });
+    const catalogueController = new CatalogueController(catalogueService);
+    const { publicCatalogueRouter, adminCategoriesRouter, adminServicesRouter, orgServicesRouter } =
+      createCatalogueRouters({
+        controller: catalogueController,
+        authenticate,
+      });
+
     v1.use('/auth', authRouter);
     v1.use('/admin/users', adminUsersRouter);
     v1.use('/admin/verification', adminVerificationRouter);
+    v1.use('/admin/service-categories', adminCategoriesRouter);
+    v1.use('/admin/services', adminServicesRouter);
     v1.use('/customer', customersRouter);
+    v1.use('/organizations', orgServicesRouter);
     v1.use('/organizations', organizationsRouter);
     v1.use('/technicians', techniciansRouter);
     v1.use('/files', filesRouter);
+    v1.use('/', publicCatalogueRouter);
   }
 
   app.use('/api/v1', v1);

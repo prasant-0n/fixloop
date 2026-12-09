@@ -36,6 +36,7 @@ import {
   OrganizationResponseSchema,
   OrganizationsListResponseSchema,
   OrganizationStaffResponseSchema,
+  PincodeSchema,
   ReplaceTechnicianServiceAreasRequestSchema,
   ReplaceTechnicianSkillsRequestSchema,
   TechnicianDocumentResponseSchema,
@@ -48,6 +49,22 @@ import {
   UserAddressResponseSchema,
   UserAddressesListResponseSchema,
 } from './profiles-orgs-kyc.js';
+import {
+  CreateServiceCategoryRequestSchema,
+  CreateServiceRequestSchema,
+  PinCoverageResponseSchema,
+  ProviderServiceResponseSchema,
+  ProviderServicesListResponseSchema,
+  PublicTechnicianProfileResponseSchema,
+  PublicTechniciansListResponseSchema,
+  ServiceCategoriesListResponseSchema,
+  ServiceCategoryResponseSchema,
+  ServiceResponseSchema,
+  ServicesListResponseSchema,
+  UpdateServiceCategoryRequestSchema,
+  UpdateServiceRequestSchema,
+  UpsertProviderServiceRequestSchema,
+} from './catalogue.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -815,6 +832,201 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Organization decision recorded',
         content: { 'application/json': { schema: OrganizationResponseSchema } },
+      },
+    },
+  });
+
+  // Catalogue, Coverage & Public Discovery
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/service-categories',
+    tags: ['Catalogue'],
+    summary: 'List active service categories (Valkey cached)',
+    responses: {
+      200: {
+        description: 'Service categories',
+        content: { 'application/json': { schema: ServiceCategoriesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/services',
+    tags: ['Catalogue'],
+    summary: 'List active repair services with INR baseline ranges (Valkey cached)',
+    request: {
+      query: z.object({
+        categorySlug: z.string().optional(),
+      }),
+    },
+    responses: {
+      200: {
+        description: 'Services list',
+        content: { 'application/json': { schema: ServicesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/services/{serviceId}',
+    tags: ['Catalogue'],
+    summary: 'Get service specification by UUID or slug',
+    request: { params: z.object({ serviceId: z.string() }) },
+    responses: {
+      200: {
+        description: 'Service details',
+        content: { 'application/json': { schema: ServiceResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/coverage/{pincode}',
+    tags: ['Public Discovery'],
+    summary: 'Validate 6-digit Indian PIN code coverage and active trade categories',
+    request: { params: z.object({ pincode: PincodeSchema }) },
+    responses: {
+      200: {
+        description: 'PIN coverage summary',
+        content: { 'application/json': { schema: PinCoverageResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/public/technicians',
+    tags: ['Public Discovery'],
+    summary: 'List KYC-approved public technician profiles (zero PII)',
+    request: {
+      query: z.object({
+        pincode: PincodeSchema.optional(),
+      }),
+    },
+    responses: {
+      200: {
+        description: 'Approved public technician profiles',
+        content: { 'application/json': { schema: PublicTechniciansListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/public/technicians/{codeOrId}',
+    tags: ['Public Discovery'],
+    summary: 'Get a KYC-approved technician public summary with zero PII',
+    request: { params: z.object({ codeOrId: z.string() }) },
+    responses: {
+      200: {
+        description: 'Approved public technician summary',
+        content: { 'application/json': { schema: PublicTechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/service-categories',
+    tags: ['Admin Catalogue'],
+    summary: 'Create a service category and invalidate catalogue cache',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateServiceCategoryRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Category created',
+        content: { 'application/json': { schema: ServiceCategoryResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/admin/service-categories/{categoryId}',
+    tags: ['Admin Catalogue'],
+    summary: 'Update a service category',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ categoryId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateServiceCategoryRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Category updated',
+        content: { 'application/json': { schema: ServiceCategoryResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/services',
+    tags: ['Admin Catalogue'],
+    summary: 'Create a service offering rule in the catalogue',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateServiceRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Service created',
+        content: { 'application/json': { schema: ServiceResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/admin/services/{serviceId}',
+    tags: ['Admin Catalogue'],
+    summary: 'Update a service in the catalogue',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ serviceId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateServiceRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Service updated',
+        content: { 'application/json': { schema: ServiceResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/organizations/{orgId}/services',
+    tags: ['Organizations'],
+    summary: 'List organization service offerings and INR pricing',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ orgId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Provider offerings',
+        content: { 'application/json': { schema: ProviderServicesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/organizations/{orgId}/services',
+    tags: ['Organizations'],
+    summary: 'Upsert organization service offering with server-side decimal validation',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ orgId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpsertProviderServiceRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Provider offering saved',
+        content: { 'application/json': { schema: ProviderServiceResponseSchema } },
       },
     },
   });

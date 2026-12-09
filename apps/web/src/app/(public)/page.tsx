@@ -1,44 +1,54 @@
 import Link from 'next/link';
+import type { PublicTechnicianProfileDto, ServiceCategoryDto } from '@fixloop/contracts';
 import { ArrowUpRight, CalendarCheck, FileCheck2, Lock, Wrench } from 'lucide-react';
 import { Button, MoneyDisplay } from '@fixloop/ui';
 import { HeroDispatchPreview } from '@/components/hero-dispatch-preview';
 import { PinCoverageLedger } from '@/components/pin-coverage-ledger';
 import { PublicFooter, PublicHeader } from '@/components/public-chrome';
 
-const PILOT_CATEGORIES = [
+export const dynamic = 'force-dynamic';
+
+const FALLBACK_CATEGORIES: ReadonlyArray<{
+  code: string;
+  slug: string;
+  name: string;
+  description: string;
+  minVisitFeeInr: string;
+  medianSlaMinutes: number;
+}> = [
   {
-    id: 'electrical',
     code: 'CAT-01',
+    slug: 'electrical',
     name: 'Home Electrical',
-    scope: 'Switchboards, MCB trips, inverter wiring, and ceiling fans',
-    inspectionBand: '199.00',
-    medianSla: '45m IST',
+    description: 'Switchboards, MCB trips, inverter wiring, and ceiling fans',
+    minVisitFeeInr: '199.00',
+    medianSlaMinutes: 45,
   },
   {
-    id: 'plumbing',
     code: 'CAT-02',
+    slug: 'plumbing',
     name: 'Plumbing',
-    scope: 'Concealed leaks, tap and valve replacements, and drainage lines',
-    inspectionBand: '249.00',
-    medianSla: '60m IST',
+    description: 'Concealed leaks, tap and valve replacements, and drainage lines',
+    minVisitFeeInr: '249.00',
+    medianSlaMinutes: 60,
   },
   {
-    id: 'ac',
     code: 'CAT-03',
+    slug: 'ac-hvac',
     name: 'AC and HVAC Repair',
-    scope: 'Split servicing, coil cleaning, drain blocks, and cooling faults',
-    inspectionBand: '350.00',
-    medianSla: '90m IST',
+    description: 'Split servicing, coil cleaning, drain blocks, and cooling faults',
+    minVisitFeeInr: '350.00',
+    medianSlaMinutes: 90,
   },
   {
-    id: 'appliance',
     code: 'CAT-04',
+    slug: 'appliance-repair',
     name: 'Home Appliance Repair',
-    scope: 'Washing machines, refrigerators, microwaves, and RO purifiers',
-    inspectionBand: '250.00',
-    medianSla: '75m IST',
+    description: 'Washing machines, refrigerators, microwaves, and RO purifiers',
+    minVisitFeeInr: '250.00',
+    medianSlaMinutes: 75,
   },
-] as const;
+];
 
 const WORKFLOW_STEPS = [
   {
@@ -61,7 +71,43 @@ const WORKFLOW_STEPS = [
   },
 ] as const;
 
-export default function HomePage() {
+async function fetchPublicDiscoveryData() {
+  const apiBase = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+  try {
+    const [catRes, techRes] = await Promise.all([
+      fetch(`${apiBase}/api/v1/service-categories`, { cache: 'no-store' }),
+      fetch(`${apiBase}/api/v1/public/technicians`, { cache: 'no-store' }),
+    ]);
+
+    const catsJson = catRes.ok
+      ? ((await catRes.json()) as { data?: { categories?: ServiceCategoryDto[] } })
+      : null;
+    const techJson = techRes.ok
+      ? ((await techRes.json()) as { data?: { technicians?: PublicTechnicianProfileDto[] } })
+      : null;
+
+    const categories =
+      catsJson?.data?.categories && catsJson.data.categories.length > 0
+        ? catsJson.data.categories.map((c) => ({
+            code: c.code,
+            slug: c.slug,
+            name: c.name,
+            description: c.description,
+            minVisitFeeInr: c.minVisitFeeInr ?? '199.00',
+            medianSlaMinutes: c.medianSlaMinutes ?? 60,
+          }))
+        : FALLBACK_CATEGORIES;
+
+    const featuredTechCode = techJson?.data?.technicians?.[0]?.code ?? 'tech-318';
+    return { categories, featuredTechCode };
+  } catch {
+    return { categories: FALLBACK_CATEGORIES, featuredTechCode: 'tech-318' };
+  }
+}
+
+export default async function HomePage() {
+  const { categories, featuredTechCode } = await fetchPublicDiscoveryData();
+
   return (
     <div className="flex min-h-screen flex-col">
       <PublicHeader />
@@ -156,9 +202,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* High-Contrast Proof Band: PIN Coverage + Address Masking Ledger */}
+      {/* High-Contrast Proof Band: Live PIN Coverage + Address Masking Ledger */}
       <div id="coverage">
-        <PinCoverageLedger />
+        <PinCoverageLedger categories={categories.map((c) => ({ slug: c.slug, name: c.name }))} />
       </div>
 
       {/* Architectural 4-Column Hairline Categories Grid */}
@@ -173,16 +219,16 @@ export default function HomePage() {
             </p>
           </div>
           <Link
-            href="/technicians/tech-318"
+            href={`/technicians/${featuredTechCode}`}
             className="inline-flex items-center gap-1 font-mono text-xs text-[var(--accent-primary)] hover:underline"
           >
-            Inspect sample verified technician profile
+            Inspect verified technician profile
             <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
           </Link>
         </div>
 
         <div className="mt-8 grid divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
-          {PILOT_CATEGORIES.map((category) => (
+          {categories.slice(0, 4).map((category) => (
             <div key={category.code} className="flex flex-col justify-between p-6">
               <div>
                 <div className="flex items-center justify-between">
@@ -195,19 +241,19 @@ export default function HomePage() {
                   {category.name}
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-5 text-[var(--text-secondary)]">
-                  {category.scope}
+                  {category.description}
                 </p>
               </div>
 
               <div className="mt-6 space-y-2 border-t border-[var(--border-hairline)] pt-4 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[var(--text-muted)]">Inspection from</span>
-                  <MoneyDisplay amount={category.inspectionBand} size="sm" />
+                  <MoneyDisplay amount={category.minVisitFeeInr} size="sm" />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[var(--text-muted)]">Median dispatch</span>
                   <span className="font-mono tabular-nums text-[var(--text-primary)]">
-                    {category.medianSla}
+                    {category.medianSlaMinutes}m IST
                   </span>
                 </div>
               </div>

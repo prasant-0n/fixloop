@@ -9,6 +9,18 @@ export class OrganizationsFacade {
     return this.repo.getPrimaryOrgForUser(userId);
   }
 
+  async isOrgManager(userId: string, orgId: string): Promise<'OK' | 'NOT_FOUND' | 'FORBIDDEN'> {
+    return this.repo.runInTx(async (tx) => {
+      const org = await this.repo.findOrganizationRowById(tx, orgId);
+      if (!org) return 'NOT_FOUND';
+      const member = await this.repo.findActiveMembership(tx, orgId, userId);
+      if (!member || (member.memberRole !== 'OWNER' && member.memberRole !== 'MANAGER')) {
+        return 'FORBIDDEN';
+      }
+      return 'OK';
+    });
+  }
+
   async listOrganizationsForKycQueue(): Promise<AdminKycQueueItemDto[]> {
     return this.repo.listOrganizationsForAdminQueue();
   }

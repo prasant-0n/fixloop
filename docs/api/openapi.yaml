@@ -6554,4 +6554,1646 @@ paths:
                   - message
                   - data
                   - meta
+  /api/v1/service-categories:
+    get:
+      tags:
+        - Catalogue
+      summary: List active service categories (Valkey cached)
+      responses:
+        "200":
+          description: Service categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            slug:
+                              type: string
+                            name:
+                              type: string
+                            description:
+                              type: string
+                            sortOrder:
+                              type: integer
+                            isActive:
+                              type: boolean
+                            minVisitFeeInr:
+                              type:
+                                - string
+                                - "null"
+                            medianSlaMinutes:
+                              type:
+                                - integer
+                                - "null"
+                            serviceCount:
+                              type: integer
+                          required:
+                            - id
+                            - code
+                            - slug
+                            - name
+                            - description
+                            - sortOrder
+                            - isActive
+                            - minVisitFeeInr
+                            - medianSlaMinutes
+                            - serviceCount
+                    required:
+                      - categories
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/services:
+    get:
+      tags:
+        - Catalogue
+      summary: List active repair services with INR baseline ranges (Valkey cached)
+      parameters:
+        - schema:
+            type: string
+          required: false
+          name: categorySlug
+          in: query
+      responses:
+        "200":
+          description: Services list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      services:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            categoryId:
+                              type: string
+                              format: uuid
+                            categorySlug:
+                              type: string
+                            categoryName:
+                              type: string
+                            code:
+                              type: string
+                            slug:
+                              type: string
+                            name:
+                              type: string
+                            description:
+                              type: string
+                            pricingModel:
+                              type: string
+                              enum:
+                                - FIXED
+                                - QUOTE
+                                - QUOTE_OR_FIXED
+                            currency:
+                              type: string
+                              enum:
+                                - INR
+                            defaultVisitFee:
+                              type: string
+                            minEstimateInr:
+                              type: string
+                            maxEstimateInr:
+                              type: string
+                            medianSlaMinutes:
+                              type: integer
+                            defaultWarrantyDays:
+                              type: integer
+                            requiredSkills:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  skillKey:
+                                    type: string
+                                  skillName:
+                                    type: string
+                                required:
+                                  - skillKey
+                                  - skillName
+                            isActive:
+                              type: boolean
+                          required:
+                            - id
+                            - categoryId
+                            - categorySlug
+                            - categoryName
+                            - code
+                            - slug
+                            - name
+                            - description
+                            - pricingModel
+                            - currency
+                            - defaultVisitFee
+                            - minEstimateInr
+                            - maxEstimateInr
+                            - medianSlaMinutes
+                            - defaultWarrantyDays
+                            - requiredSkills
+                            - isActive
+                    required:
+                      - services
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/services/{serviceId}:
+    get:
+      tags:
+        - Catalogue
+      summary: Get service specification by UUID or slug
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: serviceId
+          in: path
+      responses:
+        "200":
+          description: Service details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      categoryId:
+                        type: string
+                        format: uuid
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      code:
+                        type: string
+                      slug:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      pricingModel:
+                        type: string
+                        enum:
+                          - FIXED
+                          - QUOTE
+                          - QUOTE_OR_FIXED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      defaultVisitFee:
+                        type: string
+                      minEstimateInr:
+                        type: string
+                      maxEstimateInr:
+                        type: string
+                      medianSlaMinutes:
+                        type: integer
+                      defaultWarrantyDays:
+                        type: integer
+                      requiredSkills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      isActive:
+                        type: boolean
+                    required:
+                      - id
+                      - categoryId
+                      - categorySlug
+                      - categoryName
+                      - code
+                      - slug
+                      - name
+                      - description
+                      - pricingModel
+                      - currency
+                      - defaultVisitFee
+                      - minEstimateInr
+                      - maxEstimateInr
+                      - medianSlaMinutes
+                      - defaultWarrantyDays
+                      - requiredSkills
+                      - isActive
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/coverage/{pincode}:
+    get:
+      tags:
+        - Public Discovery
+      summary: Validate 6-digit Indian PIN code coverage and active trade categories
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[1-9][0-9]{5}$
+          required: true
+          name: pincode
+          in: path
+      responses:
+        "200":
+          description: PIN coverage summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      pincode:
+                        type: string
+                        pattern: ^[1-9][0-9]{5}$
+                      isServiceable:
+                        type: boolean
+                      city:
+                        type:
+                          - string
+                          - "null"
+                      verifiedTechniciansCount:
+                        type: integer
+                        minimum: 0
+                      verifiedOrganizationsCount:
+                        type: integer
+                        minimum: 0
+                      availableCategories:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            slug:
+                              type: string
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            minVisitFeeInr:
+                              type:
+                                - string
+                                - "null"
+                            medianSlaMinutes:
+                              type:
+                                - integer
+                                - "null"
+                          required:
+                            - slug
+                            - code
+                            - name
+                            - minVisitFeeInr
+                            - medianSlaMinutes
+                    required:
+                      - pincode
+                      - isServiceable
+                      - city
+                      - verifiedTechniciansCount
+                      - verifiedOrganizationsCount
+                      - availableCategories
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/public/technicians:
+    get:
+      tags:
+        - Public Discovery
+      summary: List KYC-approved public technician profiles (zero PII)
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[1-9][0-9]{5}$
+          required: false
+          name: pincode
+          in: query
+      responses:
+        "200":
+          description: Approved public technician profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      technicians:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            code:
+                              type: string
+                            displayName:
+                              type: string
+                            headline:
+                              type:
+                                - string
+                                - "null"
+                            yearsExperience:
+                              type: integer
+                              minimum: 0
+                            primaryCity:
+                              type: string
+                            organizationCode:
+                              type:
+                                - string
+                                - "null"
+                            organizationName:
+                              type:
+                                - string
+                                - "null"
+                            kycStatus:
+                              type: string
+                              enum:
+                                - APPROVED
+                            skills:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  skillKey:
+                                    type: string
+                                  skillName:
+                                    type: string
+                                required:
+                                  - skillKey
+                                  - skillName
+                            servicePincodes:
+                              type: array
+                              items:
+                                type: string
+                            defaultWarrantyDays:
+                              type: integer
+                            isAvailableForDispatch:
+                              type: boolean
+                          required:
+                            - code
+                            - displayName
+                            - headline
+                            - yearsExperience
+                            - primaryCity
+                            - organizationCode
+                            - organizationName
+                            - kycStatus
+                            - skills
+                            - servicePincodes
+                            - defaultWarrantyDays
+                            - isAvailableForDispatch
+                    required:
+                      - technicians
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/public/technicians/{codeOrId}:
+    get:
+      tags:
+        - Public Discovery
+      summary: Get a KYC-approved technician public summary with zero PII
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: codeOrId
+          in: path
+      responses:
+        "200":
+          description: Approved public technician summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      organizationCode:
+                        type:
+                          - string
+                          - "null"
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - APPROVED
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      defaultWarrantyDays:
+                        type: integer
+                      isAvailableForDispatch:
+                        type: boolean
+                    required:
+                      - code
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - organizationCode
+                      - organizationName
+                      - kycStatus
+                      - skills
+                      - servicePincodes
+                      - defaultWarrantyDays
+                      - isAvailableForDispatch
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/service-categories:
+    post:
+      tags:
+        - Admin Catalogue
+      summary: Create a service category and invalidate catalogue cache
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+                slug:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  pattern: ^[a-z0-9-]+$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                description:
+                  type: string
+                  minLength: 4
+                  maxLength: 500
+                sortOrder:
+                  type: integer
+                  minimum: 0
+                  maximum: 999
+                  default: 0
+              required:
+                - code
+                - slug
+                - name
+                - description
+      responses:
+        "201":
+          description: Category created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      slug:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      sortOrder:
+                        type: integer
+                      isActive:
+                        type: boolean
+                      minVisitFeeInr:
+                        type:
+                          - string
+                          - "null"
+                      medianSlaMinutes:
+                        type:
+                          - integer
+                          - "null"
+                      serviceCount:
+                        type: integer
+                    required:
+                      - id
+                      - code
+                      - slug
+                      - name
+                      - description
+                      - sortOrder
+                      - isActive
+                      - minVisitFeeInr
+                      - medianSlaMinutes
+                      - serviceCount
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/service-categories/{categoryId}:
+    patch:
+      tags:
+        - Admin Catalogue
+      summary: Update a service category
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: categoryId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+                slug:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  pattern: ^[a-z0-9-]+$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                description:
+                  type: string
+                  minLength: 4
+                  maxLength: 500
+                sortOrder:
+                  type: integer
+                  minimum: 0
+                  maximum: 999
+                  default: 0
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      slug:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      sortOrder:
+                        type: integer
+                      isActive:
+                        type: boolean
+                      minVisitFeeInr:
+                        type:
+                          - string
+                          - "null"
+                      medianSlaMinutes:
+                        type:
+                          - integer
+                          - "null"
+                      serviceCount:
+                        type: integer
+                    required:
+                      - id
+                      - code
+                      - slug
+                      - name
+                      - description
+                      - sortOrder
+                      - isActive
+                      - minVisitFeeInr
+                      - medianSlaMinutes
+                      - serviceCount
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/services:
+    post:
+      tags:
+        - Admin Catalogue
+      summary: Create a service offering rule in the catalogue
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                categoryId:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+                slug:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  pattern: ^[a-z0-9-]+$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 160
+                description:
+                  type: string
+                  minLength: 4
+                  maxLength: 1000
+                pricingModel:
+                  type: string
+                  enum:
+                    - FIXED
+                    - QUOTE
+                    - QUOTE_OR_FIXED
+                  default: QUOTE_OR_FIXED
+                defaultVisitFee:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                minEstimateInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                maxEstimateInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                medianSlaMinutes:
+                  type: integer
+                  minimum: 15
+                  maximum: 480
+                  default: 60
+                defaultWarrantyDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                  default: 30
+                skillKey:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  pattern: ^[a-z0-9-]+$
+                skillName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+              required:
+                - categoryId
+                - code
+                - slug
+                - name
+                - description
+                - defaultVisitFee
+                - minEstimateInr
+                - maxEstimateInr
+                - skillKey
+                - skillName
+      responses:
+        "201":
+          description: Service created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      categoryId:
+                        type: string
+                        format: uuid
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      code:
+                        type: string
+                      slug:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      pricingModel:
+                        type: string
+                        enum:
+                          - FIXED
+                          - QUOTE
+                          - QUOTE_OR_FIXED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      defaultVisitFee:
+                        type: string
+                      minEstimateInr:
+                        type: string
+                      maxEstimateInr:
+                        type: string
+                      medianSlaMinutes:
+                        type: integer
+                      defaultWarrantyDays:
+                        type: integer
+                      requiredSkills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      isActive:
+                        type: boolean
+                    required:
+                      - id
+                      - categoryId
+                      - categorySlug
+                      - categoryName
+                      - code
+                      - slug
+                      - name
+                      - description
+                      - pricingModel
+                      - currency
+                      - defaultVisitFee
+                      - minEstimateInr
+                      - maxEstimateInr
+                      - medianSlaMinutes
+                      - defaultWarrantyDays
+                      - requiredSkills
+                      - isActive
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/services/{serviceId}:
+    patch:
+      tags:
+        - Admin Catalogue
+      summary: Update a service in the catalogue
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: serviceId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                categoryId:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+                slug:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  pattern: ^[a-z0-9-]+$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 160
+                description:
+                  type: string
+                  minLength: 4
+                  maxLength: 1000
+                pricingModel:
+                  type: string
+                  enum:
+                    - FIXED
+                    - QUOTE
+                    - QUOTE_OR_FIXED
+                  default: QUOTE_OR_FIXED
+                defaultVisitFee:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                minEstimateInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                maxEstimateInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                medianSlaMinutes:
+                  type: integer
+                  minimum: 15
+                  maximum: 480
+                  default: 60
+                defaultWarrantyDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                  default: 30
+                skillKey:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  pattern: ^[a-z0-9-]+$
+                skillName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Service updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      categoryId:
+                        type: string
+                        format: uuid
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      code:
+                        type: string
+                      slug:
+                        type: string
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      pricingModel:
+                        type: string
+                        enum:
+                          - FIXED
+                          - QUOTE
+                          - QUOTE_OR_FIXED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      defaultVisitFee:
+                        type: string
+                      minEstimateInr:
+                        type: string
+                      maxEstimateInr:
+                        type: string
+                      medianSlaMinutes:
+                        type: integer
+                      defaultWarrantyDays:
+                        type: integer
+                      requiredSkills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      isActive:
+                        type: boolean
+                    required:
+                      - id
+                      - categoryId
+                      - categorySlug
+                      - categoryName
+                      - code
+                      - slug
+                      - name
+                      - description
+                      - pricingModel
+                      - currency
+                      - defaultVisitFee
+                      - minEstimateInr
+                      - maxEstimateInr
+                      - medianSlaMinutes
+                      - defaultWarrantyDays
+                      - requiredSkills
+                      - isActive
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}/services:
+    get:
+      tags:
+        - Organizations
+      summary: List organization service offerings and INR pricing
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      responses:
+        "200":
+          description: Provider offerings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      offerings:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            organizationId:
+                              type: string
+                              format: uuid
+                            serviceId:
+                              type: string
+                              format: uuid
+                            serviceCode:
+                              type: string
+                            serviceName:
+                              type: string
+                            categorySlug:
+                              type: string
+                            categoryName:
+                              type: string
+                            pricingType:
+                              type: string
+                              enum:
+                                - FIXED
+                                - QUOTED
+                            currency:
+                              type: string
+                              enum:
+                                - INR
+                            visitFeeInr:
+                              type: string
+                            basePriceInr:
+                              type:
+                                - string
+                                - "null"
+                            warrantyDays:
+                              type: integer
+                            isActive:
+                              type: boolean
+                          required:
+                            - id
+                            - organizationId
+                            - serviceId
+                            - serviceCode
+                            - serviceName
+                            - categorySlug
+                            - categoryName
+                            - pricingType
+                            - currency
+                            - visitFeeInr
+                            - basePriceInr
+                            - warrantyDays
+                            - isActive
+                    required:
+                      - offerings
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    put:
+      tags:
+        - Organizations
+      summary: Upsert organization service offering with server-side decimal validation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                serviceId:
+                  type: string
+                  format: uuid
+                pricingType:
+                  type: string
+                  enum:
+                    - FIXED
+                    - QUOTED
+                visitFeeInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                basePriceInr:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                warrantyDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                  default: 30
+                isActive:
+                  type: boolean
+                  default: true
+              required:
+                - serviceId
+                - pricingType
+                - visitFeeInr
+      responses:
+        "200":
+          description: Provider offering saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      organizationId:
+                        type: string
+                        format: uuid
+                      serviceId:
+                        type: string
+                        format: uuid
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      pricingType:
+                        type: string
+                        enum:
+                          - FIXED
+                          - QUOTED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      basePriceInr:
+                        type:
+                          - string
+                          - "null"
+                      warrantyDays:
+                        type: integer
+                      isActive:
+                        type: boolean
+                    required:
+                      - id
+                      - organizationId
+                      - serviceId
+                      - serviceCode
+                      - serviceName
+                      - categorySlug
+                      - categoryName
+                      - pricingType
+                      - currency
+                      - visitFeeInr
+                      - basePriceInr
+                      - warrantyDays
+                      - isActive
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}
