@@ -65,6 +65,14 @@ import {
   UpdateServiceRequestSchema,
   UpsertProviderServiceRequestSchema,
 } from './catalogue.js';
+import {
+  AvailabilityExceptionResponseSchema,
+  CreateAvailabilityExceptionRequestSchema,
+  IstDateSchema,
+  ReplaceWorkingScheduleRequestSchema,
+  TechnicianAvailabilityResponseSchema,
+  TechnicianScheduleStateResponseSchema,
+} from './scheduling.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -1027,6 +1035,95 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Provider offering saved',
         content: { 'application/json': { schema: ProviderServiceResponseSchema } },
+      },
+    },
+  });
+
+  // Availability & Scheduling
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/technicians/me/schedule',
+    tags: ['Scheduling'],
+    summary: 'Get authenticated technician weekly IST schedule and availability exceptions',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Technician schedule and exceptions',
+        content: { 'application/json': { schema: TechnicianScheduleStateResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/technicians/me/working-schedule',
+    tags: ['Scheduling'],
+    summary: 'Replace authenticated technician weekly IST working hours and breaks',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: ReplaceWorkingScheduleRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated technician schedule state',
+        content: { 'application/json': { schema: TechnicianScheduleStateResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/technicians/me/availability-exceptions',
+    tags: ['Scheduling'],
+    summary: 'Create a holiday, partial block, or custom-hours override in Asia/Kolkata IST',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: {
+        content: { 'application/json': { schema: CreateAvailabilityExceptionRequestSchema } },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Availability exception created',
+        content: { 'application/json': { schema: AvailabilityExceptionResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/technicians/me/availability-exceptions/{exceptionId}',
+    tags: ['Scheduling'],
+    summary: 'Delete an availability exception owned by the authenticated technician',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ exceptionId: z.string().uuid() }),
+    },
+    responses: {
+      200: {
+        description: 'Exception removed',
+        content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/technicians/{technicianId}/availability',
+    tags: ['Scheduling'],
+    summary: 'Compute live Asia/Kolkata IST available booking slots for a verified technician',
+    request: {
+      params: z.object({ technicianId: z.string() }),
+      query: z.object({
+        from: IstDateSchema.optional(),
+        to: IstDateSchema.optional(),
+        slotMinutes: z.string().optional(),
+      }),
+    },
+    responses: {
+      200: {
+        description: 'Computed available IST slots',
+        content: { 'application/json': { schema: TechnicianAvailabilityResponseSchema } },
       },
     },
   });

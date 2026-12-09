@@ -8196,4 +8196,676 @@ paths:
                   - message
                   - data
                   - meta
+  /api/v1/technicians/me/schedule:
+    get:
+      tags:
+        - Scheduling
+      summary: Get authenticated technician weekly IST schedule and availability
+        exceptions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Technician schedule and exceptions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      technicianId:
+                        type: string
+                        format: uuid
+                      technicianCode:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      weekly:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            dayOfWeek:
+                              type: integer
+                              minimum: 0
+                              maximum: 6
+                            isEnabled:
+                              type: boolean
+                            startTimeLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            endTimeLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            breakStartLocal:
+                              type:
+                                - string
+                                - "null"
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            breakEndLocal:
+                              type:
+                                - string
+                                - "null"
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            slotDurationMinutes:
+                              type: integer
+                              minimum: 15
+                              maximum: 240
+                              default: 60
+                          required:
+                            - dayOfWeek
+                            - isEnabled
+                            - startTimeLocal
+                            - endTimeLocal
+                      exceptions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            exceptionDate:
+                              type: string
+                              pattern: ^\d{4}-\d{2}-\d{2}$
+                            exceptionType:
+                              type: string
+                              enum:
+                                - HOLIDAY_OFF
+                                - PARTIAL_BLOCK
+                                - CUSTOM_HOURS
+                            startTimeLocal:
+                              type:
+                                - string
+                                - "null"
+                            endTimeLocal:
+                              type:
+                                - string
+                                - "null"
+                            reason:
+                              type:
+                                - string
+                                - "null"
+                            serviceTimezone:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - exceptionDate
+                            - exceptionType
+                            - startTimeLocal
+                            - endTimeLocal
+                            - reason
+                            - serviceTimezone
+                            - createdAt
+                    required:
+                      - technicianId
+                      - technicianCode
+                      - serviceTimezone
+                      - weekly
+                      - exceptions
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/working-schedule:
+    put:
+      tags:
+        - Scheduling
+      summary: Replace authenticated technician weekly IST working hours and breaks
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      dayOfWeek:
+                        type: integer
+                        minimum: 0
+                        maximum: 6
+                      isEnabled:
+                        type: boolean
+                      startTimeLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      endTimeLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      breakStartLocal:
+                        type:
+                          - string
+                          - "null"
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      breakEndLocal:
+                        type:
+                          - string
+                          - "null"
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      slotDurationMinutes:
+                        type: integer
+                        minimum: 15
+                        maximum: 240
+                        default: 60
+                    required:
+                      - dayOfWeek
+                      - isEnabled
+                      - startTimeLocal
+                      - endTimeLocal
+                  minItems: 1
+                  maxItems: 7
+              required:
+                - days
+      responses:
+        "200":
+          description: Updated technician schedule state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      technicianId:
+                        type: string
+                        format: uuid
+                      technicianCode:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      weekly:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            dayOfWeek:
+                              type: integer
+                              minimum: 0
+                              maximum: 6
+                            isEnabled:
+                              type: boolean
+                            startTimeLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            endTimeLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            breakStartLocal:
+                              type:
+                                - string
+                                - "null"
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            breakEndLocal:
+                              type:
+                                - string
+                                - "null"
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            slotDurationMinutes:
+                              type: integer
+                              minimum: 15
+                              maximum: 240
+                              default: 60
+                          required:
+                            - dayOfWeek
+                            - isEnabled
+                            - startTimeLocal
+                            - endTimeLocal
+                      exceptions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            exceptionDate:
+                              type: string
+                              pattern: ^\d{4}-\d{2}-\d{2}$
+                            exceptionType:
+                              type: string
+                              enum:
+                                - HOLIDAY_OFF
+                                - PARTIAL_BLOCK
+                                - CUSTOM_HOURS
+                            startTimeLocal:
+                              type:
+                                - string
+                                - "null"
+                            endTimeLocal:
+                              type:
+                                - string
+                                - "null"
+                            reason:
+                              type:
+                                - string
+                                - "null"
+                            serviceTimezone:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - exceptionDate
+                            - exceptionType
+                            - startTimeLocal
+                            - endTimeLocal
+                            - reason
+                            - serviceTimezone
+                            - createdAt
+                    required:
+                      - technicianId
+                      - technicianCode
+                      - serviceTimezone
+                      - weekly
+                      - exceptions
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/availability-exceptions:
+    post:
+      tags:
+        - Scheduling
+      summary: Create a holiday, partial block, or custom-hours override in
+        Asia/Kolkata IST
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                exceptionDate:
+                  type: string
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                exceptionType:
+                  type: string
+                  enum:
+                    - HOLIDAY_OFF
+                    - PARTIAL_BLOCK
+                    - CUSTOM_HOURS
+                  default: HOLIDAY_OFF
+                startTimeLocal:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                endTimeLocal:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                reason:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 240
+              required:
+                - exceptionDate
+      responses:
+        "201":
+          description: Availability exception created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      exceptionDate:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      exceptionType:
+                        type: string
+                        enum:
+                          - HOLIDAY_OFF
+                          - PARTIAL_BLOCK
+                          - CUSTOM_HOURS
+                      startTimeLocal:
+                        type:
+                          - string
+                          - "null"
+                      endTimeLocal:
+                        type:
+                          - string
+                          - "null"
+                      reason:
+                        type:
+                          - string
+                          - "null"
+                      serviceTimezone:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - exceptionDate
+                      - exceptionType
+                      - startTimeLocal
+                      - endTimeLocal
+                      - reason
+                      - serviceTimezone
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/availability-exceptions/{exceptionId}:
+    delete:
+      tags:
+        - Scheduling
+      summary: Delete an availability exception owned by the authenticated technician
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: exceptionId
+          in: path
+      responses:
+        "200":
+          description: Exception removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/{technicianId}/availability:
+    get:
+      tags:
+        - Scheduling
+      summary: Compute live Asia/Kolkata IST available booking slots for a verified
+        technician
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: technicianId
+          in: path
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          required: false
+          name: from
+          in: query
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          required: false
+          name: to
+          in: query
+        - schema:
+            type: string
+          required: false
+          name: slotMinutes
+          in: query
+      responses:
+        "200":
+          description: Computed available IST slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      technicianCode:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      fromDate:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      toDate:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      slotDurationMinutes:
+                        type: integer
+                      slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            dateIst:
+                              type: string
+                              pattern: ^\d{4}-\d{2}-\d{2}$
+                            dayOfWeek:
+                              type: integer
+                              minimum: 0
+                              maximum: 6
+                            startLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            endLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            startAtUtc:
+                              type: string
+                            endAtUtc:
+                              type: string
+                            serviceTimezone:
+                              type: string
+                          required:
+                            - dateIst
+                            - dayOfWeek
+                            - startLocal
+                            - endLocal
+                            - startAtUtc
+                            - endAtUtc
+                            - serviceTimezone
+                    required:
+                      - technicianCode
+                      - serviceTimezone
+                      - fromDate
+                      - toDate
+                      - slotDurationMinutes
+                      - slots
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}

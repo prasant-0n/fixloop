@@ -2,4 +2,5 @@ export * from './schemas.js';
 export * from './iam.js';
 export * from './profiles-orgs-kyc.js';
 export * from './catalogue.js';
+export * from './scheduling.js';
 export * from './openapi.js';

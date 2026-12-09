@@ -46,9 +46,14 @@ import { OrganizationsService } from './modules/organizations/organizations.serv
 import { OrganizationsController } from './modules/organizations/organizations.controller.js';
 import { createOrganizationsRouter } from './modules/organizations/organizations.routes.js';
 import { TechniciansRepository } from './modules/technicians/technicians.repository.js';
+import { TechniciansFacade } from './modules/technicians/technicians.facade.js';
 import { TechniciansService } from './modules/technicians/technicians.service.js';
 import { TechniciansController } from './modules/technicians/technicians.controller.js';
 import { createTechniciansRouters } from './modules/technicians/technicians.routes.js';
+import { SchedulingRepository } from './modules/scheduling/scheduling.repository.js';
+import { SchedulingService } from './modules/scheduling/scheduling.service.js';
+import { SchedulingController } from './modules/scheduling/scheduling.controller.js';
+import { createSchedulingRouter } from './modules/scheduling/scheduling.routes.js';
 import { CatalogueRepository } from './modules/catalogue/catalogue.repository.js';
 import { CatalogueService } from './modules/catalogue/catalogue.service.js';
 import { CatalogueController } from './modules/catalogue/catalogue.controller.js';
@@ -206,6 +211,7 @@ export function createApp(deps: AppDependencies): Express {
     });
 
     const techniciansRepo = new TechniciansRepository(deps.db);
+    const techniciansFacade = new TechniciansFacade(techniciansRepo);
     const techniciansService = new TechniciansService({
       repo: techniciansRepo,
       iamFacade,
@@ -217,6 +223,17 @@ export function createApp(deps: AppDependencies): Express {
       controller: techniciansController,
       authenticate,
       maxDocUploadBytes: deps.env.MAX_DOC_UPLOAD_BYTES,
+    });
+
+    const schedulingRepo = new SchedulingRepository(deps.db);
+    const schedulingService = new SchedulingService({
+      repo: schedulingRepo,
+      techniciansFacade,
+    });
+    const schedulingController = new SchedulingController(schedulingService);
+    const schedulingRouter = createSchedulingRouter({
+      controller: schedulingController,
+      authenticate,
     });
 
     const filesRouter = createFilesRouter(fileStorageService, authenticate);
@@ -243,6 +260,7 @@ export function createApp(deps: AppDependencies): Express {
     v1.use('/customer', customersRouter);
     v1.use('/organizations', orgServicesRouter);
     v1.use('/organizations', organizationsRouter);
+    v1.use('/technicians', schedulingRouter);
     v1.use('/technicians', techniciansRouter);
     v1.use('/files', filesRouter);
     v1.use('/', publicCatalogueRouter);
