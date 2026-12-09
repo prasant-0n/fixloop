@@ -17,16 +17,17 @@ export class SchedulingFacade {
     startAtUtc: Date;
     endAtUtc: Date;
   }): Promise<boolean> {
-    const [weeklySchedules, exceptions] = await Promise.all([
+    const [weeklySchedules, exceptions, busyIntervals] = await Promise.all([
       this.repo.getWeeklySchedule(params.technicianId),
       this.repo.listExceptions(params.technicianId),
+      this.repo.listBusyBookingIntervals(params.technicianId, params.startAtUtc, params.endAtUtc),
     ]);
     return isIntervalWithinAvailability({
       startAtUtc: params.startAtUtc,
       endAtUtc: params.endAtUtc,
       weeklySchedules,
       exceptions,
-      busyIntervals: [],
+      busyIntervals,
     });
   }
 
@@ -36,9 +37,14 @@ export class SchedulingFacade {
     toDateIst: string;
     slotMinutesOverride?: number;
   }) {
-    const [weeklySchedules, exceptions] = await Promise.all([
+    const rangeStartUtc = istDateTimeToUtc(params.fromDateIst, '00:00');
+    const rangeEndUtc = new Date(
+      istDateTimeToUtc(params.toDateIst, '00:00').getTime() + 86_400_000,
+    );
+    const [weeklySchedules, exceptions, busyIntervals] = await Promise.all([
       this.repo.getWeeklySchedule(params.technicianId),
       this.repo.listExceptions(params.technicianId),
+      this.repo.listBusyBookingIntervals(params.technicianId, rangeStartUtc, rangeEndUtc),
     ]);
     return computeAvailableSlots({
       weeklySchedules,
@@ -46,6 +52,7 @@ export class SchedulingFacade {
       fromDateIst: params.fromDateIst,
       toDateIst: params.toDateIst,
       slotMinutesOverride: params.slotMinutesOverride,
+      busyIntervals,
     });
   }
 }

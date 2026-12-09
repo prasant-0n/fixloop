@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CalendarClock, Shield, Wrench } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import type { BookingDto } from '@fixloop/contracts';
+import { ArrowLeft, CalendarClock, Download, FileImage, Shield } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -14,6 +16,12 @@ import {
   DialogTitle,
   Label,
   MoneyDisplay,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SkeletonSplitPane,
   StatusDot,
   Stepper,
   Textarea,
@@ -21,446 +29,548 @@ import {
 } from '@fixloop/ui';
 import { toast } from 'sonner';
 import { WorkspaceShell } from '@/components/workspace-shell';
+import { ApiClientError, apiRequest, downloadProtectedFile } from '@/lib/api-client';
 import { CUSTOMER_NAV_GROUPS } from '@/lib/workspace-data';
 
+function toIstDateString(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+const RESCHEDULE_WINDOWS = [
+  { label: '10:00 – 12:00 IST', start: '10:00', end: '12:00' },
+  { label: '12:00 – 14:00 IST', start: '12:00', end: '14:00' },
+  { label: '14:30 – 16:30 IST', start: '14:30', end: '16:30' },
+  { label: '17:00 – 19:00 IST', start: '17:00', end: '19:00' },
+] as const;
+
 export default function CustomerBookingDetailPage() {
-  const [changeOrderState, setChangeOrderState] = useState<'pending' | 'approved' | 'declined'>(
-    'pending',
-  );
-  const [mutatingCo, setMutatingCo] = useState(false);
+  const params = useParams<{ id: string }>();
+  const bookingId = params.id;
+
+  const [booking, setBooking] = useState<BookingDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [mutatingCoId, setMutatingCoId] = useState<string | null>(null);
+  const [confirmingCompletion, setConfirmingCompletion] = useState(false);
+
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState<Date | undefined>(() => new Date());
-  const [rescheduleWindow, setRescheduleWindow] = useState('Tomorrow, 10:00 – 12:00 IST');
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
-  const [disputeOpen, setDisputeOpen] = useState(false);
-  const [disputeReason, setDisputeReason] = useState('');
-  const [completionConfirmed, setCompletionConfirmed] = useState(false);
+  const [windowIdx, setWindowIdx] = useState('0');
+  const [rescheduleReason, setRescheduleReason] = useState('');
+  const [submittingReschedule, setSubmittingReschedule] = useState(false);
 
-  const handleChangeOrder = async (decision: 'approved' | 'declined') => {
-    setMutatingCo(true);
-    await new Promise((resolve) => setTimeout(resolve, 550));
-    setMutatingCo(false);
-    setChangeOrderState(decision);
-    toast.success(
-      decision === 'approved'
-        ? 'Change order CO-104 approved (+INR 450.00)'
-        : 'Change order CO-104 declined — scope remains INR 2,200.00',
-    );
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelNotes, setCancelNotes] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+
+  const loadBooking = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const dto = await apiRequest<BookingDto>(`/bookings/${bookingId}`);
+      setBooking(dto);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load booking');
+    } finally {
+      setLoading(false);
+    }
+  }, [bookingId]);
+
+  useEffect(() => {
+    void loadBooking();
+  }, [loadBooking]);
+
+  const handleRespondCo = async (coId: string, decision: 'APPROVED' | 'REJECTED') => {
+    setMutatingCoId(coId);
+    try {
+      await apiRequest(`/change-orders/${coId}/respond`, {
+        method: 'POST',
+        body: JSON.stringify({ decision }),
+      });
+      toast.success(
+        decision === 'APPROVED'
+          ? 'Change order approved and included in completion total'
+          : 'Change order declined — original quote scope preserved',
+      );
+      await loadBooking();
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Unable to respond to change order',
+      );
+    } finally {
+      setMutatingCoId(null);
+    }
   };
 
-  const lifecycleSteps: StepItem[] = [
-    { id: 'quoted', title: 'Quote QUO-918 accepted', detail: '11:48 IST', status: 'completed' },
-    { id: 'locked', title: 'IST slot locked', detail: '14:30 – 16:00 IST', status: 'completed' },
-    {
-      id: 'otp',
-      title: 'Check-in OTP verified',
-      detail: 'OTP 4829 · 14:34 IST',
-      status: 'completed',
-    },
-    {
-      id: 'work',
-      title: 'Work & change order',
-      detail:
-        changeOrderState === 'pending'
-          ? 'CO-104 awaiting sign-off'
-          : changeOrderState === 'approved'
-            ? 'CO-104 approved'
-            : 'Original scope only',
-      status: completionConfirmed ? 'completed' : 'current',
-    },
-    {
-      id: 'complete',
-      title: 'Completion sign-off',
-      detail: completionConfirmed ? 'Verified & closed' : 'Awaiting after-photos',
-      status: completionConfirmed ? 'completed' : 'upcoming',
-    },
-  ];
+  const handleConfirmCompletion = async () => {
+    if (!booking) return;
+    setConfirmingCompletion(true);
+    try {
+      await apiRequest(`/bookings/${booking.id}/confirm-completion`, {
+        method: 'POST',
+      });
+      toast.success('Job completed and workmanship warranty snapshot issued');
+      await loadBooking();
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to confirm completion');
+    } finally {
+      setConfirmingCompletion(false);
+    }
+  };
 
-  const finalTotal = changeOrderState === 'approved' ? '2650.00' : '2200.00';
+  const handleProposeReschedule = async () => {
+    if (!booking || !rescheduleDate) return;
+    const win = RESCHEDULE_WINDOWS[Number(windowIdx)] ?? RESCHEDULE_WINDOWS[0]!;
+    setSubmittingReschedule(true);
+    try {
+      await apiRequest(`/bookings/${booking.id}/reschedule-requests`, {
+        method: 'POST',
+        body: JSON.stringify({
+          proposedDateIst: toIstDateString(rescheduleDate),
+          proposedStartLocal: win.start,
+          proposedEndLocal: win.end,
+          reason: rescheduleReason.trim(),
+        }),
+      });
+      toast.success('Reschedule proposal sent for counterparty confirmation');
+      setRescheduleOpen(false);
+      setRescheduleReason('');
+      await loadBooking();
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to request reschedule');
+    } finally {
+      setSubmittingReschedule(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!booking) return;
+    setCancelling(true);
+    try {
+      await apiRequest(`/bookings/${booking.id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({
+          reasonCode: 'CUSTOMER_CANCELLED',
+          notes: cancelNotes.trim(),
+        }),
+      });
+      toast.success('Booking cancelled');
+      setCancelOpen(false);
+      setCancelNotes('');
+      await loadBooking();
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to cancel booking');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const lifecycleSteps: StepItem[] = booking
+    ? [
+        {
+          id: 'created',
+          title: 'Booking created',
+          detail: booking.quotationCode ?? 'Direct fixed-price',
+          status: 'completed',
+        },
+        {
+          id: 'confirmed',
+          title: 'Slot locked',
+          detail: `${booking.scheduledDateIst} ${booking.scheduledStartLocal}–${booking.scheduledEndLocal}`,
+          status: booking.status === 'PENDING_ACCEPTANCE' ? 'current' : 'completed',
+        },
+        {
+          id: 'progress',
+          title: 'Check-in & execution',
+          detail: booking.checkinOtpLast4 ? `OTP ${booking.checkinOtpLast4}` : 'Pending assignment',
+          status: ['IN_PROGRESS', 'COMPLETION_PENDING', 'COMPLETED'].includes(booking.status)
+            ? booking.status === 'IN_PROGRESS'
+              ? 'current'
+              : 'completed'
+            : 'upcoming',
+        },
+        {
+          id: 'complete',
+          title: 'Completion sign-off',
+          detail: booking.status === 'COMPLETED' ? 'Warranty active' : 'After-photo sign-off',
+          status:
+            booking.status === 'COMPLETED'
+              ? 'completed'
+              : booking.status === 'COMPLETION_PENDING'
+                ? 'current'
+                : 'upcoming',
+        },
+      ]
+    : [];
+
+  const canRescheduleOrCancel =
+    booking && ['PENDING_ACCEPTANCE', 'CONFIRMED'].includes(booking.status);
 
   return (
     <WorkspaceShell
-      title="BKG-8814 · Live booking ledger"
-      subtitle="Split AC cooling loss and indoor drain leak · Koramangala 560034"
+      title={booking ? `${booking.code} · Live booking dossier` : 'Booking detail'}
+      subtitle={
+        booking
+          ? `${booking.serviceName} · ${booking.scheduledDateIst} ${booking.scheduledStartLocal}–${booking.scheduledEndLocal} IST`
+          : 'Slot lock, check-in OTP, change orders, and warranty certificate'
+      }
       requiredRoles={['CUSTOMER']}
       navGroups={CUSTOMER_NAV_GROUPS}
     >
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
-          <div className="space-y-1">
-            <Link
-              href="/customer/bookings"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Back to bookings
-            </Link>
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-secondary)]">
-              <span>BKG-8814</span>
-              <span>·</span>
-              <span>Today, 14:30 – 16:00 IST</span>
-              <span>·</span>
-              <span>Address unlocked for assigned technician</span>
+      {loading ? (
+        <SkeletonSplitPane />
+      ) : error || !booking ? (
+        <Alert tone="danger">{error ?? 'Booking could not be found.'}</Alert>
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+            <div className="space-y-1">
+              <Link
+                href="/customer/bookings"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+                Back to bookings
+              </Link>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-secondary)]">
+                <span>{booking.code}</span>
+                <span>·</span>
+                <span>
+                  {booking.citySnapshot} PIN {booking.pincodeSnapshot}
+                </span>
+              </div>
             </div>
-          </div>
-          <StatusDot tone={completionConfirmed ? 'positive' : 'warning'}>
-            {completionConfirmed ? 'Completed & signed off' : 'Work in progress'}
-          </StatusDot>
-        </div>
-
-        <Stepper steps={lifecycleSteps} />
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left 8-col Execution & Revision Ledger */}
-          <div className="space-y-6 lg:col-span-8">
-            <section className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
-                <div>
-                  <h2 className="text-base font-medium text-[var(--text-primary)]">
-                    Field change-order revision (CO-104)
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    Accepted quotes are immutable snapshots. Extra parts require your explicit
-                    approval before billing.
-                  </p>
-                </div>
-                <StatusDot
-                  tone={
-                    changeOrderState === 'approved'
-                      ? 'positive'
-                      : changeOrderState === 'declined'
-                        ? 'neutral'
-                        : 'warning'
-                  }
-                >
-                  {changeOrderState === 'approved'
-                    ? 'Revision approved'
-                    : changeOrderState === 'declined'
-                      ? 'Revision declined'
-                      : 'Approval required'}
-                </StatusDot>
-              </div>
-
-              <div className="mt-4 divide-y divide-[var(--border-hairline)] text-[13px]">
-                <div className="flex items-center justify-between py-3">
-                  <div>
-                    <div className="font-medium text-[var(--text-primary)]">Base Quote QUO-918</div>
-                    <div className="text-xs text-[var(--text-secondary)]">
-                      Inspection, coil service labour & condensate clamp allowance
-                    </div>
-                  </div>
-                  <MoneyDisplay amount="2200.00" size="md" />
-                </div>
-
-                <div className="flex items-center justify-between py-3">
-                  <div>
-                    <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
-                      <span className="font-mono text-xs text-[var(--text-muted)]">CO-104</span>
-                      <span>35 MFD outdoor condenser capacitor replacement</span>
-                    </div>
-                    <div className="text-xs text-[var(--text-secondary)]">
-                      Parts INR 450.00 · Additional labour INR 0.00 · Diagnostic meter photo
-                      attached
-                    </div>
-                  </div>
-                  <MoneyDisplay amount="450.00" size="md" delta />
-                </div>
-
-                <div className="flex items-center justify-between bg-[var(--bg-subtle)]/40 px-3 py-3">
-                  <span className="font-medium text-[var(--text-primary)]">
-                    Effective booking cap
-                  </span>
-                  <MoneyDisplay amount={finalTotal} size="lg" />
-                </div>
-              </div>
-
-              {changeOrderState === 'pending' && (
-                <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--border-hairline)] pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusDot
+                tone={
+                  booking.status === 'COMPLETED'
+                    ? 'positive'
+                    : booking.status === 'CANCELLED' ||
+                        booking.status === 'EXPIRED' ||
+                        booking.status === 'NO_SHOW'
+                      ? 'danger'
+                      : 'accent'
+                }
+              >
+                {booking.status}
+              </StatusDot>
+              {canRescheduleOrCancel && (
+                <>
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={mutatingCo}
-                    onClick={() => void handleChangeOrder('declined')}
-                  >
-                    Decline CO-104
-                  </Button>
-                  <Button
-                    type="button"
-                    disabled={mutatingCo}
-                    onClick={() => void handleChangeOrder('approved')}
-                  >
-                    {mutatingCo ? 'Recording approval...' : 'Approve CO-104 (+INR 450.00)'}
-                  </Button>
-                </div>
-              )}
-            </section>
-
-            {/* Evidence & Completion Confirmation */}
-            <section className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-              <h2 className="text-base font-medium text-[var(--text-primary)]">
-                Before & after evidence ledger
-              </h2>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Uploaded directly to private storage (`var/uploads`) and stamped with IST capture
-                time.
-              </p>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono text-[var(--text-primary)]">
-                      BEFORE_CAP_TEST.jpg
-                    </span>
-                    <span className="font-mono text-[var(--text-muted)]">14:41 IST</span>
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-[var(--text-secondary)]">
-                    Clamp meter reading 2.4 uF on outdoor condenser terminal (rated 35 uF ±5%).
-                  </p>
-                </div>
-
-                <div className="rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/40 p-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono text-[var(--text-primary)]">
-                      AFTER_COMPLETION_LOG
-                    </span>
-                    <span className="font-mono text-[var(--text-muted)]">
-                      {completionConfirmed ? '15:25 IST' : 'Pending'}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-[var(--text-secondary)]">
-                    {completionConfirmed
-                      ? 'Vent delta temperature 11.4°C verified and signed off.'
-                      : 'Awaiting technician after-work test photo before final confirmation.'}
-                  </p>
-                </div>
-              </div>
-
-              {!completionConfirmed && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
-                  <span className="text-xs text-[var(--text-secondary)]">
-                    Confirm once cooling restore and clean-up match the quote scope.
-                  </span>
-                  <Button
-                    type="button"
                     size="sm"
-                    disabled={changeOrderState === 'pending'}
-                    onClick={() => {
-                      setCompletionConfirmed(true);
-                      toast.success('Completion confirmed — 30-day warranty activated');
-                    }}
+                    onClick={() => setRescheduleOpen(true)}
                   >
-                    Confirm job completion
+                    Reschedule slot
                   </Button>
-                </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCancelOpen(true)}
+                  >
+                    Cancel booking
+                  </Button>
+                </>
               )}
-            </section>
+              {booking.status === 'COMPLETION_PENDING' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={confirmingCompletion}
+                  onClick={() => void handleConfirmCompletion()}
+                >
+                  {confirmingCompletion ? 'Confirming completion...' : 'Confirm completion'}
+                </Button>
+              )}
+            </div>
           </div>
 
-          {/* Right 4-col Technician, OTP & Controls */}
-          <aside className="space-y-4 lg:col-span-4">
-            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-mono text-xs font-medium">
-                    KR
+          <Stepper steps={lifecycleSteps} />
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-7">
+              {booking.checkinOtpLast4 && booking.status === 'CONFIRMED' && (
+                <Alert tone="neutral">
+                  Share arrival check-in OTP{' '}
+                  <span className="font-mono font-semibold tabular-nums">
+                    {booking.checkinOtpLast4}
+                  </span>{' '}
+                  with your technician upon doorstep arrival to begin work.
+                </Alert>
+              )}
+
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+                <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  Evidence gallery ({booking.evidence.length})
+                </h2>
+                {booking.evidence.length === 0 ? (
+                  <p className="mt-2 text-xs text-[var(--text-muted)]">
+                    Before and after technician inspection photos will appear here.
+                  </p>
+                ) : (
+                  <div className="mt-3 divide-y divide-[var(--border-hairline)] rounded-[8px] border border-[var(--border-hairline)]">
+                    {booking.evidence.map((ev) => (
+                      <div
+                        key={ev.id}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileImage
+                            className="h-4 w-4 text-[var(--text-muted)]"
+                            strokeWidth={1.5}
+                          />
+                          <span className="font-mono text-[11px] text-[var(--accent-primary)]">
+                            {ev.evidenceStage}
+                          </span>
+                          <span className="font-mono text-[var(--text-primary)]">
+                            {ev.originalFilename}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            void downloadProtectedFile(ev.downloadPath, ev.originalFilename).catch(
+                              () => toast.error('Unable to download evidence photo'),
+                            )
+                          }
+                        >
+                          <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <Link
-                      href="/technicians/tech-318"
-                      className="text-sm font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline"
+                )}
+              </div>
+
+              {booking.changeOrders.length > 0 && (
+                <div className="space-y-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                    Change orders ({booking.changeOrders.length})
+                  </h2>
+                  {booking.changeOrders.map((co) => (
+                    <div
+                      key={co.id}
+                      className="space-y-2 rounded-[8px] border border-[var(--border-hairline)] p-4 text-xs"
                     >
-                      Karthik R.
-                    </Link>
-                    <p className="font-mono text-xs text-[var(--text-muted)]">
-                      TECH-318 · CoolCare Workshop
-                    </p>
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-medium text-[var(--text-primary)]">
+                          {co.code} · {co.title}
+                        </span>
+                        <StatusDot
+                          tone={
+                            co.status === 'APPROVED'
+                              ? 'positive'
+                              : co.status === 'PROPOSED'
+                                ? 'warning'
+                                : 'danger'
+                          }
+                        >
+                          {co.status}
+                        </StatusDot>
+                      </div>
+                      <p className="text-[var(--text-secondary)]">{co.justification}</p>
+                      <div className="flex items-center justify-between pt-2">
+                        <MoneyDisplay amount={co.additionalTotalInr} size="sm" />
+                        {co.status === 'PROPOSED' && (
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={mutatingCoId === co.id}
+                              onClick={() => void handleRespondCo(co.id, 'REJECTED')}
+                            >
+                              Decline
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={mutatingCoId === co.id}
+                              onClick={() => void handleRespondCo(co.id, 'APPROVED')}
+                            >
+                              Approve extra work
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+                <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  Audit timeline ({booking.events.length})
+                </h2>
+                <div className="mt-3 space-y-2 text-xs">
+                  {booking.events.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2 last:border-none last:pb-0"
+                    >
+                      <div>
+                        <span className="font-mono font-medium text-[var(--text-primary)]">
+                          {ev.eventType}
+                        </span>
+                        {ev.notes && (
+                          <span className="ml-2 text-[var(--text-secondary)]">{ev.notes}</span>
+                        )}
+                      </div>
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                        {new Date(ev.createdAt).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                        })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <aside className="space-y-4 lg:col-span-5">
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+                <h3 className="text-sm font-medium text-[var(--text-primary)]">
+                  Authorized financial summary
+                </h3>
+                <dl className="mt-4 space-y-2.5 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--text-muted)]">Quoted base</dt>
+                    <dd>
+                      <MoneyDisplay amount={booking.quotedTotalInr} size="sm" />
+                    </dd>
                   </div>
-                </div>
-                <StatusDot tone="positive">Verified</StatusDot>
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--text-muted)]">Approved extras</dt>
+                    <dd>
+                      <MoneyDisplay amount={booking.approvedExtraInr} size="sm" />
+                    </dd>
+                  </div>
+                  <div className="flex justify-between border-t border-[var(--border-hairline)] pt-2.5">
+                    <dt className="font-medium text-[var(--text-primary)]">Authorized total</dt>
+                    <dd>
+                      <MoneyDisplay amount={booking.finalTotalInr} size="md" />
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <div className="mt-4 flex items-center justify-between rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3">
-                <div>
-                  <p className="text-xs text-[var(--text-secondary)]">Arrival check-in OTP</p>
-                  <p className="text-[11px] text-[var(--text-muted)]">Verified 14:34 IST</p>
+              {booking.warranty && (
+                <div className="space-y-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                    <Shield className="h-4 w-4 text-[var(--status-positive)]" strokeWidth={1.5} />
+                    <span>{booking.warranty.warrantyDays}-day workmanship warranty</span>
+                  </div>
+                  <p className="text-[var(--text-secondary)]">{booking.warranty.warrantyTerms}</p>
+                  <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                    Valid until{' '}
+                    {new Date(booking.warranty.expiresAt).toLocaleDateString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
+                    })}
+                  </p>
                 </div>
-                <span className="font-mono text-xl font-medium tracking-widest tabular-nums text-[var(--text-primary)]">
-                  4829
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-2 border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-secondary)]">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" strokeWidth={1.5} />
-                  <span>30-day workmanship warranty snapshot</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Wrench className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
-                  <span>Unlocked address: Flat 402, 4th Block Koramangala</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-              <p className="text-xs font-medium text-[var(--text-primary)]">Booking controls</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => setRescheduleOpen(true)}
-              >
-                <CalendarClock className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
-                Propose mutual reschedule
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => setDisputeOpen(true)}
-              >
-                Report issue or open dispute
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => setCancelOpen(true)}
-              >
-                Cancel booking
-              </Button>
-            </div>
-          </aside>
+              )}
+            </aside>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Mutual Reschedule Modal */}
       <Dialog open={rescheduleOpen} onOpenChange={setRescheduleOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Propose mutual reschedule (IST)</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <CalendarClock className="h-4 w-4" strokeWidth={1.5} />
+              Propose mutually confirmed IST reschedule
+            </DialogTitle>
             <DialogDescription>
-              Proposing a new IST window sends a confirmation prompt to CoolCare Workshop without
-              dropping your locked quote rate.
+              Slot confirmation is atomically re-verified with PostgreSQL btree_gist locks.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Calendar
-              mode="single"
-              selected={rescheduleDate}
-              onSelect={setRescheduleDate}
-              disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }}
-            />
-            <div className="space-y-2">
-              <Label>Preferred IST band</Label>
-              {[
-                'Tomorrow, 10:00 – 12:00 IST',
-                'Tomorrow, 14:30 – 16:30 IST',
-                'Tomorrow, 17:00 – 19:00 IST',
-              ].map((slot) => (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => setRescheduleWindow(slot)}
-                  className={`w-full rounded-[8px] border px-3 py-2 text-left font-mono text-xs tabular-nums ${
-                    rescheduleWindow === slot
-                      ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]'
-                      : 'border-[var(--border-hairline)]'
-                  }`}
-                >
-                  {slot}
-                </button>
-              ))}
+          <div className="mt-4 space-y-4">
+            <Calendar mode="single" selected={rescheduleDate} onSelect={setRescheduleDate} />
+            <div className="space-y-1.5">
+              <Label>Preferred IST window</Label>
+              <Select value={windowIdx} onValueChange={setWindowIdx}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {RESCHEDULE_WINDOWS.map((win, idx) => (
+                    <SelectItem key={win.label} value={String(idx)}>
+                      {win.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="resched-reason">Reason (min 5 chars)</Label>
+              <Textarea
+                id="resched-reason"
+                value={rescheduleReason}
+                onChange={(e) => setRescheduleReason(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
               <Button
                 type="button"
-                className="mt-3 w-full"
-                onClick={() => {
-                  setRescheduleOpen(false);
-                  toast.success(`Reschedule proposal sent for ${rescheduleWindow}`);
-                }}
+                variant="outline"
+                disabled={submittingReschedule}
+                onClick={() => setRescheduleOpen(false)}
               >
-                Send reschedule proposal
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={submittingReschedule || rescheduleReason.trim().length < 5}
+                onClick={() => void handleProposeReschedule()}
+              >
+                {submittingReschedule ? 'Sending...' : 'Send reschedule request'}
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Cancel Booking Modal */}
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancel booking BKG-8814</DialogTitle>
+            <DialogTitle>Cancel booking {booking?.code}</DialogTitle>
             <DialogDescription>
-              Technician already verified arrival OTP 4829. An inspection visit fee up to INR 350.00
-              may apply per policy.
+              Bookings within 2 hours of start time are recorded under late cancellation policy.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-4 space-y-3">
-            <Label htmlFor="cancel-reason">Cancellation reason</Label>
+          <div className="mt-4 space-y-4">
             <Textarea
-              id="cancel-reason"
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="State reason for audit trail (min 10 characters)"
+              value={cancelNotes}
+              onChange={(e) => setCancelNotes(e.target.value)}
+              placeholder="Cancellation reason (min 5 chars)..."
             />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setCancelOpen(false)}>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cancelling}
+                onClick={() => setCancelOpen(false)}
+              >
                 Keep booking
               </Button>
               <Button
                 type="button"
                 variant="danger"
-                disabled={cancelReason.trim().length < 10}
-                onClick={() => {
-                  setCancelOpen(false);
-                  toast.message('Cancellation submitted');
-                }}
+                disabled={cancelling || cancelNotes.trim().length < 5}
+                onClick={() => void handleCancel()}
               >
-                Confirm cancellation
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Dispute Modal */}
-      <Dialog open={disputeOpen} onOpenChange={setDisputeOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Open booking dispute</DialogTitle>
-            <DialogDescription>
-              Support specialists review quote snapshots, check-in timestamps, and photo evidence.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-4 space-y-3">
-            <Alert tone="warning">
-              Internal ops notes remain confidential; all resolution updates appear in Disputes &
-              Support.
-            </Alert>
-            <Label htmlFor="dispute-reason">Issue details</Label>
-            <Textarea
-              id="dispute-reason"
-              value={disputeReason}
-              onChange={(e) => setDisputeReason(e.target.value)}
-              placeholder="Describe workmanship or billing discrepancy..."
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setDisputeOpen(false)}>
-                Close
-              </Button>
-              <Button
-                type="button"
-                disabled={disputeReason.trim().length < 10}
-                onClick={() => {
-                  setDisputeOpen(false);
-                  toast.success('Dispute DSP-408 logged with support team');
-                }}
-              >
-                Submit dispute
+                {cancelling ? 'Cancelling...' : 'Confirm cancellation'}
               </Button>
             </div>
           </div>

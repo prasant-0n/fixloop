@@ -50,6 +50,13 @@
       "when": 1796812886157,
       "tag": "0006_silent_captain_america",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796813770395,
+      "tag": "0007_fat_living_mummy",
+      "breakpoints": true
     }
   ]
 }

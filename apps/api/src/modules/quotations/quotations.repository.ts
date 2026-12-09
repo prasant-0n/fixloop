@@ -43,7 +43,19 @@ export class QuotationsRepository {
   constructor(private readonly db: Database) {}
 
   async runInTx<T>(fn: (tx: QuotationsDbTx) => Promise<T>): Promise<T> {
-    return this.db.transaction(fn);
+    try {
+      return await this.db.transaction(fn);
+    } catch (err) {
+      const rec = err as { code?: unknown; cause?: { code?: unknown } };
+      const pgCode = typeof rec?.code === 'string' ? rec.code : rec?.cause?.code;
+      if (pgCode === '23P01') {
+        throw new ConflictError(
+          'BOOKING_SLOT_CONFLICT',
+          'Technician already has a confirmed booking overlapping this IST slot',
+        );
+      }
+      throw err;
+    }
   }
 
   async findTechnicianCandidateForRequest(repairRequestId: string, technicianId: string) {
@@ -539,16 +551,53 @@ export class QuotationsRepository {
       repairRequestId: string;
       customerId: string;
       requestId: string;
+      onAcceptedCreateBookingTx?: (
+        tx: QuotationsDbTx,
+        ctx: {
+          customerId: string;
+          repairRequestId: string;
+          quotationId: string;
+          serviceId: string;
+          addressId: string | null;
+          organizationId: string | null;
+          technicianId: string | null;
+          quotedTotalInr: string;
+          scheduledDateIst: string;
+          scheduledStartLocal: string;
+          scheduledEndLocal: string;
+          scheduledStartAt: Date;
+          scheduledEndAt: Date;
+          pincodeSnapshot: string;
+          citySnapshot: string;
+          streetLineSnapshot: string;
+          requestId: string;
+        },
+      ) => Promise<string>;
     },
   ): Promise<'OK' | 'EXPIRED' | 'NOT_FOUND' | 'INVALID_STATE'> {
     const now = new Date();
 
     // Canonical Lock Order (#1 repair_request -> #2 quotation)
     const reqLockResult = await tx.execute(
-      sql`SELECT id, status, customer_id FROM repair_requests WHERE id = ${params.repairRequestId} FOR UPDATE`,
+      sql`SELECT id, status, customer_id, service_id, address_id, preferred_date_ist, preferred_start_local, preferred_end_local, preferred_start_at, preferred_end_at, pincode_snapshot, city_snapshot, street_line_snapshot FROM repair_requests WHERE id = ${params.repairRequestId} FOR UPDATE`,
     );
     const reqRow = reqLockResult.rows[0] as
-      { id: string; status: string; customer_id: string } | undefined;
+      | {
+          id: string;
+          status: string;
+          customer_id: string;
+          service_id: string;
+          address_id: string | null;
+          preferred_date_ist: string;
+          preferred_start_local: string;
+          preferred_end_local: string;
+          preferred_start_at: Date;
+          preferred_end_at: Date;
+          pincode_snapshot: string;
+          city_snapshot: string;
+          street_line_snapshot: string;
+        }
+      | undefined;
 
     if (!reqRow) return 'NOT_FOUND';
     if (reqRow.customer_id !== params.customerId) {
@@ -559,7 +608,7 @@ export class QuotationsRepository {
     }
 
     const qLockResult = await tx.execute(
-      sql`SELECT id, status, valid_until, code, version, visit_fee_inr, labour_subtotal_inr, parts_subtotal_inr, discount_inr, tax_inr, total_inr, warranty_days, warranty_terms, scope_notes, technician_id, organization_id FROM quotations WHERE id = ${params.quotationId} FOR UPDATE`,
+      sql`SELECT id, status, valid_until, code, version, visit_fee_inr, labour_subtotal_inr, parts_subtotal_inr, discount_inr, tax_inr, total_inr, warranty_days, warranty_terms, scope_notes, technician_id, organization_id, proposed_start_at, proposed_end_at FROM quotations WHERE id = ${params.quotationId} FOR UPDATE`,
     );
     const qRow = qLockResult.rows[0] as
       | {
@@ -579,6 +628,8 @@ export class QuotationsRepository {
           scope_notes: string;
           technician_id: string | null;
           organization_id: string | null;
+          proposed_start_at: Date | null;
+          proposed_end_at: Date | null;
         }
       | undefined;
 
@@ -676,6 +727,32 @@ export class QuotationsRepository {
       },
       status: 'PENDING',
     });
+
+    if (params.onAcceptedCreateBookingTx) {
+      await params.onAcceptedCreateBookingTx(tx, {
+        customerId: params.customerId,
+        repairRequestId: params.repairRequestId,
+        quotationId: params.quotationId,
+        serviceId: reqRow.service_id,
+        addressId: reqRow.address_id,
+        organizationId: qRow.organization_id,
+        technicianId: qRow.technician_id,
+        quotedTotalInr: qRow.total_inr,
+        scheduledDateIst: reqRow.preferred_date_ist,
+        scheduledStartLocal: reqRow.preferred_start_local,
+        scheduledEndLocal: reqRow.preferred_end_local,
+        scheduledStartAt: qRow.proposed_start_at
+          ? new Date(qRow.proposed_start_at)
+          : new Date(reqRow.preferred_start_at),
+        scheduledEndAt: qRow.proposed_end_at
+          ? new Date(qRow.proposed_end_at)
+          : new Date(reqRow.preferred_end_at),
+        pincodeSnapshot: reqRow.pincode_snapshot,
+        citySnapshot: reqRow.city_snapshot,
+        streetLineSnapshot: reqRow.street_line_snapshot,
+        requestId: params.requestId,
+      });
+    }
 
     return 'OK';
   }

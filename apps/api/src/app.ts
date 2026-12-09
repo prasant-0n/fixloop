@@ -70,6 +70,11 @@ import { QuotationsRepository } from './modules/quotations/quotations.repository
 import { QuotationsService } from './modules/quotations/quotations.service.js';
 import { QuotationsController } from './modules/quotations/quotations.controller.js';
 import { createQuotationsRouters } from './modules/quotations/quotations.routes.js';
+import { BookingsRepository } from './modules/bookings/bookings.repository.js';
+import { BookingsFacade } from './modules/bookings/bookings.facade.js';
+import { BookingsService } from './modules/bookings/bookings.service.js';
+import { BookingsController } from './modules/bookings/bookings.controller.js';
+import { createBookingsRouters } from './modules/bookings/bookings.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -284,12 +289,32 @@ export function createApp(deps: AppDependencies): Express {
       maxImageUploadBytes: deps.env.MAX_IMAGE_UPLOAD_BYTES,
     });
 
+    const bookingsRepo = new BookingsRepository(deps.db);
+    const bookingsFacade = new BookingsFacade(bookingsRepo);
+    const bookingsService = new BookingsService({
+      repo: bookingsRepo,
+      customersFacade,
+      catalogueFacade,
+      organizationsFacade,
+      techniciansFacade,
+      schedulingFacade,
+      fileStorageService,
+    });
+    const bookingsController = new BookingsController(bookingsService);
+    const { bookingsRouter, rescheduleRequestsRouter } = createBookingsRouters({
+      controller: bookingsController,
+      authenticate,
+      db: deps.db,
+      maxImageUploadBytes: deps.env.MAX_IMAGE_UPLOAD_BYTES,
+    });
+
     const quotationsRepo = new QuotationsRepository(deps.db);
     const quotationsService = new QuotationsService({
       repo: quotationsRepo,
       requestsFacade,
       techniciansFacade,
       organizationsFacade,
+      bookingsFacade,
     });
     const quotationsController = new QuotationsController(quotationsService);
     const {
@@ -313,6 +338,8 @@ export function createApp(deps: AppDependencies): Express {
     v1.use('/repair-requests', repairRequestsRouter);
     v1.use('/quotations', quotationsRouter);
     v1.use('/change-orders', changeOrdersRouter);
+    v1.use('/bookings', bookingsRouter);
+    v1.use('/reschedule-requests', rescheduleRequestsRouter);
     v1.use('/organizations', orgServicesRouter);
     v1.use('/organizations', organizationsRouter);
     v1.use('/technicians', technicianQuotationsRouter);

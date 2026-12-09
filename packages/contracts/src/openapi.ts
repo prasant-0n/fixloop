@@ -96,6 +96,21 @@ import {
   RespondChangeOrderRequestSchema,
   UpdateQuotationRequestSchema,
 } from './quotations.js';
+import {
+  AssignTechnicianBookingRequestSchema,
+  BookingResponseSchema,
+  BookingsListResponseSchema,
+  BookingWarrantyResponseSchema,
+  CancelBookingRequestSchema,
+  CreateBookingRequestSchema,
+  CreateRescheduleRequestSchema,
+  FailServiceRequestSchema,
+  ReportNoShowRequestSchema,
+  RespondRescheduleRequestSchema,
+  ServiceEvidenceResponseSchema,
+  StartBookingJobRequestSchema,
+  SubmitCompletionRequestSchema,
+} from './bookings.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -1490,6 +1505,259 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Change order decision recorded',
         content: { 'application/json': { schema: ChangeOrderResponseSchema } },
+      },
+    },
+  });
+
+  // Phase 8 Bookings & Job Execution
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings',
+    tags: ['Bookings'],
+    summary: 'Create a unified booking (Quote-Led or Fixed-Price) with Idempotency-Key',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateBookingRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Booking created',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/bookings',
+    tags: ['Bookings'],
+    summary: 'List bookings visible to the authenticated actor',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Scoped bookings list',
+        content: { 'application/json': { schema: BookingsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/bookings/{bookingId}',
+    tags: ['Bookings'],
+    summary: 'Get a single booking dossier with events, evidence, change orders, and warranty',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ bookingId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Booking dossier',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/accept',
+    tags: ['Bookings'],
+    summary: 'Atomically accept an unassigned PENDING_ACCEPTANCE booking (btree_gist locked)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ bookingId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Booking confirmed for technician',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/assign-technician',
+    tags: ['Bookings'],
+    summary: 'Provider manager assigns an eligible staff technician atomically',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: {
+        content: { 'application/json': { schema: AssignTechnicianBookingRequestSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Technician assigned and booking confirmed',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/reschedule-requests',
+    tags: ['Bookings'],
+    summary: 'Propose a mutual reschedule slot in Asia/Kolkata',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateRescheduleRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Reschedule request created',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/reschedule-requests/{rescheduleId}/respond',
+    tags: ['Bookings'],
+    summary: 'Approve or reject a reschedule request with atomic btree_gist slot re-lock',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ rescheduleId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: RespondRescheduleRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Reschedule decision recorded',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/cancel',
+    tags: ['Bookings'],
+    summary: 'Cancel a booking (blocked on COMPLETED jobs)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CancelBookingRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Booking cancelled',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/start',
+    tags: ['Bookings'],
+    summary: 'Verify 4-digit customer check-in OTP and start job execution',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: StartBookingJobRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Job execution started',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/evidence',
+    tags: ['Bookings'],
+    summary: 'Upload BEFORE/DURING/AFTER EXIF-stripped service evidence photo',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ bookingId: z.string().uuid() }) },
+    responses: {
+      201: {
+        description: 'Evidence recorded',
+        content: { 'application/json': { schema: ServiceEvidenceResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/submit-completion',
+    tags: ['Bookings'],
+    summary: 'Submit job completion (requires AFTER evidence photo)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: SubmitCompletionRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Completion submitted for customer sign-off',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/confirm-completion',
+    tags: ['Bookings'],
+    summary: 'Customer confirms job completion and freezes booking warranty snapshot',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ bookingId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Job completed and warranty snapshot issued',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/no-show',
+    tags: ['Bookings'],
+    summary: 'Record verified technician or customer no-show',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: ReportNoShowRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'No-show recorded',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/fail-service',
+    tags: ['Bookings'],
+    summary: 'Mark an in-progress booking as FAILED_SERVICE with reason code',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: FailServiceRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Booking closed as FAILED_SERVICE',
+        content: { 'application/json': { schema: BookingResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/bookings/{bookingId}/warranty',
+    tags: ['Bookings'],
+    summary: 'Read immutable warranty snapshot issued for a completed booking',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ bookingId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Warranty snapshot terms',
+        content: { 'application/json': { schema: BookingWarrantyResponseSchema } },
       },
     },
   });

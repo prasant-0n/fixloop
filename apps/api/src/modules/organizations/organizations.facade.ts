@@ -21,6 +21,18 @@ export class OrganizationsFacade {
     });
   }
 
+  async isActiveOrgMember(orgId: string, userId: string): Promise<boolean> {
+    return this.repo.runInTx(async (tx) => {
+      const member = await this.repo.findActiveMembership(tx, orgId, userId);
+      return Boolean(member);
+    });
+  }
+
+  async listManagedOrganizationIds(userId: string): Promise<string[]> {
+    const orgs = await this.repo.listOrganizationsForUser(userId);
+    return orgs.map((o) => o.id);
+  }
+
   async listOrganizationsForKycQueue(): Promise<AdminKycQueueItemDto[]> {
     return this.repo.listOrganizationsForAdminQueue();
   }

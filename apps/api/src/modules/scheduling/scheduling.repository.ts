@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt } from 'drizzle-orm';
 import type {
   AvailabilityExceptionDto,
   AvailabilityExceptionType,
@@ -7,10 +7,11 @@ import type {
 } from '@fixloop/contracts';
 import type { Database } from '../../shared/db/client.js';
 import {
+  bookings,
   technicianAvailabilityExceptions,
   technicianWorkingSchedules,
 } from '../../shared/db/schema/index.js';
-import { IST_TIMEZONE, defaultWeeklySchedule } from './scheduling.engine.js';
+import { IST_TIMEZONE, defaultWeeklySchedule, type BusyInterval } from './scheduling.engine.js';
 
 export type SchedulingDbTx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -99,6 +100,28 @@ export class SchedulingRepository {
       .orderBy(asc(technicianAvailabilityExceptions.exceptionDate));
 
     return rows.map(toExceptionDto);
+  }
+
+  async listBusyBookingIntervals(
+    technicianId: string,
+    rangeStartUtc: Date,
+    rangeEndUtc: Date,
+  ): Promise<BusyInterval[]> {
+    const rows = await this.db
+      .select({
+        startAt: bookings.scheduledStartAt,
+        endAt: bookings.scheduledEndAt,
+      })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.assignedTechnicianId, technicianId),
+          inArray(bookings.status, ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING']),
+          lt(bookings.scheduledStartAt, rangeEndUtc),
+          gt(bookings.scheduledEndAt, rangeStartUtc),
+        ),
+      );
+    return rows;
   }
 
   async createException(

@@ -12,11 +12,18 @@ import { seedCatalogueCatalog } from '../shared/db/seed-catalogue.js';
 import { seedRbacCatalog } from '../shared/db/seed-rbac.js';
 import {
   auditLogs,
+  bookingAssignments,
+  bookingCancellationRecords,
+  bookingEvents,
+  bookingRescheduleRequests,
+  bookingWarrantySnapshots,
+  bookings,
   changeOrderItems,
   changeOrders,
   idempotencyKeys,
   matchingCandidates,
   matchingRuns,
+  noShowRecords,
   organizationMembers,
   organizations,
   outboxEvents,
@@ -26,6 +33,7 @@ import {
   repairRequests,
   roles,
   serviceCategories,
+  serviceEvidence,
   technicianProfiles,
   technicianServiceAreas,
   technicianSkills,
@@ -94,6 +102,14 @@ describe('Phase 7 Quotations, Decimal Pricing, Immutability (#11), Expiry (#10) 
   beforeEach(async () => {
     emailAdapter.sent.length = 0;
     smsAdapter.sent.length = 0;
+    await db.delete(serviceEvidence);
+    await db.delete(bookingWarrantySnapshots);
+    await db.delete(noShowRecords);
+    await db.delete(bookingCancellationRecords);
+    await db.delete(bookingRescheduleRequests);
+    await db.delete(bookingEvents);
+    await db.delete(bookingAssignments);
+    await db.delete(bookings);
     await db.delete(changeOrderItems);
     await db.delete(changeOrders);
     await db.delete(quotationItems);
@@ -118,6 +134,14 @@ describe('Phase 7 Quotations, Decimal Pricing, Immutability (#11), Expiry (#10) 
   });
 
   afterAll(async () => {
+    await db.delete(serviceEvidence);
+    await db.delete(bookingWarrantySnapshots);
+    await db.delete(noShowRecords);
+    await db.delete(bookingCancellationRecords);
+    await db.delete(bookingRescheduleRequests);
+    await db.delete(bookingEvents);
+    await db.delete(bookingAssignments);
+    await db.delete(bookings);
     await db.delete(changeOrderItems);
     await db.delete(changeOrders);
     await db.delete(quotationItems);

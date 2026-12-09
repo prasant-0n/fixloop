@@ -5,17 +5,19 @@ import { ForbiddenError, NotFoundError } from '@fixloop/shared-kernel';
 import type { ActorContext } from '../auth/auth.middleware.js';
 import type { Database } from '../db/client.js';
 import {
+  bookings,
   fileObjects,
   matchingCandidates,
   organizationMembers,
   repairRequestAttachments,
+  serviceEvidence,
   technicianProfiles,
 } from '../db/schema/index.js';
 import { stripImageMetadata } from './exif-stripper.js';
 import type { StoragePort } from './storage.port.js';
 import { type SupportedUploadKind, validateUploadedBinary } from './upload-validator.js';
 
-export type FileAccessScope = 'TECH_KYC' | 'ORG_KYC' | 'REQUEST_PHOTO';
+export type FileAccessScope = 'TECH_KYC' | 'ORG_KYC' | 'REQUEST_PHOTO' | 'SERVICE_EVIDENCE';
 
 export interface StoredFileRecord {
   id: string;
@@ -48,7 +50,8 @@ export class FileStorageService {
     stripMetadata?: boolean;
   }): Promise<StoredFileRecord> {
     const allowedKinds = params.allowedKinds ?? ['PDF', 'PNG', 'JPEG', 'WEBP'];
-    const isDoc = params.accessScope !== 'REQUEST_PHOTO';
+    const isDoc =
+      params.accessScope !== 'REQUEST_PHOTO' && params.accessScope !== 'SERVICE_EVIDENCE';
     const maxBytes = isDoc ? this.maxDocBytes : this.maxImageBytes;
 
     const validated = validateUploadedBinary({
@@ -177,6 +180,58 @@ export class FileStorageService {
           )
           .limit(1);
         authorized = Boolean(matched);
+      }
+    } else if (fileRow.accessScope === 'SERVICE_EVIDENCE') {
+      if (
+        fileRow.ownerUserId === actor.userId ||
+        actor.permissions.includes('admin:dashboard:read')
+      ) {
+        authorized = true;
+      } else {
+        const [ev] = await this.db
+          .select({
+            customerId: bookings.customerId,
+            assignedTechnicianId: bookings.assignedTechnicianId,
+            organizationId: bookings.organizationId,
+          })
+          .from(serviceEvidence)
+          .innerJoin(bookings, eq(serviceEvidence.bookingId, bookings.id))
+          .where(eq(serviceEvidence.fileId, fileRow.id))
+          .limit(1);
+
+        if (ev) {
+          if (ev.customerId === actor.userId) {
+            authorized = true;
+          } else if (ev.assignedTechnicianId) {
+            const [tech] = await this.db
+              .select({ id: technicianProfiles.id })
+              .from(technicianProfiles)
+              .where(
+                and(
+                  eq(technicianProfiles.id, ev.assignedTechnicianId),
+                  eq(technicianProfiles.userId, actor.userId),
+                ),
+              )
+              .limit(1);
+            authorized = Boolean(tech);
+          }
+          if (!authorized && ev.organizationId) {
+            const [member] = await this.db
+              .select({ memberRole: organizationMembers.memberRole })
+              .from(organizationMembers)
+              .where(
+                and(
+                  eq(organizationMembers.organizationId, ev.organizationId),
+                  eq(organizationMembers.userId, actor.userId),
+                  eq(organizationMembers.status, 'ACTIVE'),
+                ),
+              )
+              .limit(1);
+            authorized =
+              Boolean(member) &&
+              (member!.memberRole === 'OWNER' || member!.memberRole === 'MANAGER');
+          }
+        }
       }
     } else {
       authorized = fileRow.ownerUserId === actor.userId;

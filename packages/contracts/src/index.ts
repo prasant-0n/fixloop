@@ -5,4 +5,5 @@ export * from './catalogue.js';
 export * from './scheduling.js';
 export * from './requests.js';
 export * from './quotations.js';
+export * from './bookings.js';
 export * from './openapi.js';

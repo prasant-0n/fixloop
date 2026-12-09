@@ -1,46 +1,22 @@
 'use client';
 
-import { DataTable, MoneyDisplay, StatusDot, type DataTableColumn } from '@fixloop/ui';
+import { useCallback, useEffect, useState } from 'react';
+import type { BookingDto } from '@fixloop/contracts';
+import { CalendarClock } from 'lucide-react';
+import {
+  Alert,
+  DataTable,
+  EmptyState,
+  MoneyDisplay,
+  SkeletonTableRow,
+  StatusDot,
+  type DataTableColumn,
+} from '@fixloop/ui';
 import { WorkspaceShell } from '@/components/workspace-shell';
+import { ApiClientError, apiRequest } from '@/lib/api-client';
 import { PROVIDER_NAV_GROUPS } from '@/lib/workspace-data';
 
-interface OrgBookingRow {
-  code: string;
-  title: string;
-  technician: string;
-  slotIst: string;
-  totalInr: string;
-  state: 'IN_PROGRESS' | 'ASSIGNED' | 'COMPLETED';
-}
-
-const ORG_BOOKINGS: OrgBookingRow[] = [
-  {
-    code: 'BKG-8814',
-    title: 'Split AC cooling loss · Koramangala 560034',
-    technician: 'Karthik R. (TECH-318)',
-    slotIst: 'Today, 14:30 – 16:00 IST',
-    totalInr: '2650.00',
-    state: 'IN_PROGRESS',
-  },
-  {
-    code: 'BKG-8819',
-    title: 'Washing machine inlet solenoid · HSR 560102',
-    technician: 'Suresh M. (TECH-322)',
-    slotIst: 'Today, 17:00 – 18:30 IST',
-    totalInr: '1180.00',
-    state: 'ASSIGNED',
-  },
-  {
-    code: 'BKG-8809',
-    title: 'MCB tripping under geyser load · Indiranagar 560038',
-    technician: 'Karthik R. (TECH-318)',
-    slotIst: 'Today, 09:30 – 11:00 IST',
-    totalInr: '1450.00',
-    state: 'COMPLETED',
-  },
-];
-
-const COLUMNS: DataTableColumn<OrgBookingRow>[] = [
+const COLUMNS: DataTableColumn<BookingDto>[] = [
   {
     accessorKey: 'code',
     header: 'Booking',
@@ -51,64 +27,107 @@ const COLUMNS: DataTableColumn<OrgBookingRow>[] = [
     ),
   },
   {
-    accessorKey: 'title',
+    accessorKey: 'serviceName',
     header: 'Job & locality',
+    cell: ({ row }) => (
+      <div>
+        <div className="text-[13px] font-medium text-[var(--text-primary)]">
+          {row.original.serviceName}
+        </div>
+        <div className="font-mono text-xs text-[var(--text-muted)]">
+          {row.original.citySnapshot} PIN {row.original.pincodeSnapshot}
+        </div>
+      </div>
+    ),
   },
   {
-    accessorKey: 'technician',
+    accessorKey: 'assignedTechnicianName',
     header: 'Assigned technician',
     cell: ({ row }) => (
       <span className="font-mono text-xs text-[var(--text-secondary)]">
-        {row.original.technician}
+        {row.original.assignedTechnicianName ?? row.original.assignedTechnicianCode ?? 'Unassigned'}
       </span>
     ),
   },
   {
-    accessorKey: 'slotIst',
+    accessorKey: 'scheduledDateIst',
     header: 'IST slot',
     cell: ({ row }) => (
       <span className="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-        {row.original.slotIst}
+        {row.original.scheduledDateIst} {row.original.scheduledStartLocal}–
+        {row.original.scheduledEndLocal} IST
       </span>
     ),
   },
   {
-    accessorKey: 'totalInr',
+    accessorKey: 'finalTotalInr',
     header: 'Total INR',
-    cell: ({ row }) => <MoneyDisplay amount={row.original.totalInr} size="sm" />,
+    cell: ({ row }) => <MoneyDisplay amount={row.original.finalTotalInr} size="sm" />,
   },
   {
-    accessorKey: 'state',
-    header: 'State',
+    accessorKey: 'status',
+    header: 'Status',
     cell: ({ row }) => (
       <StatusDot
         tone={
-          row.original.state === 'COMPLETED'
+          row.original.status === 'COMPLETED'
             ? 'positive'
-            : row.original.state === 'IN_PROGRESS'
-              ? 'warning'
-              : 'accent'
+            : row.original.status === 'CONFIRMED' || row.original.status === 'IN_PROGRESS'
+              ? 'accent'
+              : 'warning'
         }
       >
-        {row.original.state === 'COMPLETED'
-          ? 'Completed'
-          : row.original.state === 'IN_PROGRESS'
-            ? 'In progress'
-            : 'Assigned'}
+        {row.original.status}
       </StatusDot>
     ),
   },
 ];
 
 export default function ProviderBookingsPage() {
+  const [bookings, setBookings] = useState<BookingDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadBookings = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ bookings: BookingDto[] }>('/bookings');
+      setBookings(res.bookings.filter((b) => b.organizationId !== null));
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load bookings');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadBookings();
+  }, [loadBookings]);
+
   return (
     <WorkspaceShell
       title="Organization bookings"
-      subtitle="Confirmed CoolCare Workshop (`ORG-104`) appointments and completion logs"
+      subtitle="Live IST bookings dispatched across your active service staff"
       requiredRoles={['PROVIDER_MANAGER']}
       navGroups={PROVIDER_NAV_GROUPS}
     >
-      <DataTable columns={COLUMNS} data={ORG_BOOKINGS} />
+      {loading ? (
+        <div className="space-y-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+          <SkeletonTableRow />
+          <SkeletonTableRow />
+        </div>
+      ) : error ? (
+        <Alert tone="danger">{error}</Alert>
+      ) : bookings.length === 0 ? (
+        <EmptyState
+          icon={CalendarClock}
+          title="No organization bookings yet"
+          description="Accepted organization quotes and fixed-price dispatches appear here."
+        />
+      ) : (
+        <DataTable columns={COLUMNS} data={bookings} />
+      )}
     </WorkspaceShell>
   );
 }

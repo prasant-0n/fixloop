@@ -16,6 +16,7 @@ import {
   ValidationError,
 } from '@fixloop/shared-kernel';
 import type { ActorContext } from '../../shared/auth/auth.middleware.js';
+import type { BookingsFacade } from '../bookings/bookings.facade.js';
 import type { OrganizationsFacade } from '../organizations/organizations.facade.js';
 import type { RequestsFacade } from '../requests/requests.facade.js';
 import type { TechniciansFacade } from '../technicians/technicians.facade.js';
@@ -31,6 +32,7 @@ export interface QuotationsServiceDeps {
   requestsFacade: RequestsFacade;
   techniciansFacade: TechniciansFacade;
   organizationsFacade: OrganizationsFacade;
+  bookingsFacade?: BookingsFacade;
 }
 
 export class QuotationsService {
@@ -354,6 +356,10 @@ export class QuotationsService {
         repairRequestId: precheck.quotation.repairRequestId,
         customerId: actor.userId,
         requestId: correlationId,
+        onAcceptedCreateBookingTx: this.deps.bookingsFacade
+          ? (innerTx, ctx) =>
+              this.deps.bookingsFacade!.createBookingFromAcceptedQuoteTx(innerTx, ctx)
+          : undefined,
       }),
     );
 
