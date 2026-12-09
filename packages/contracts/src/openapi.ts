@@ -84,6 +84,18 @@ import {
   TechnicianOpportunityResponseSchema,
   UpdateRepairRequestSchema,
 } from './requests.js';
+import {
+  ChangeOrderResponseSchema,
+  ChangeOrdersListResponseSchema,
+  CreateChangeOrderRequestSchema,
+  CreateQuotationRequestSchema,
+  QuotationResponseSchema,
+  QuotationsListResponseSchema,
+  RejectQuotationRequestSchema,
+  RequestRevisionRequestSchema,
+  RespondChangeOrderRequestSchema,
+  UpdateQuotationRequestSchema,
+} from './quotations.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -1280,6 +1292,204 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Opportunity declined',
         content: { 'application/json': { schema: TechnicianOpportunityResponseSchema } },
+      },
+    },
+  });
+
+  // Phase 7 Quotations & Change Orders
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/repair-requests/{requestId}/quotes',
+    tags: ['Quotations'],
+    summary: 'Create a quotation (draft or submitted) for an offered repair request',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ requestId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateQuotationRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Quotation created with server-computed INR decimal totals',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/repair-requests/{requestId}/quotations',
+    tags: ['Quotations'],
+    summary: 'List quotations for a repair request scoped by customer owner or quoting party',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ requestId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Quotations comparison list',
+        content: { 'application/json': { schema: QuotationsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/technicians/me/quotations',
+    tags: ['Quotations'],
+    summary: 'List quotations authored by the authenticated technician',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Technician quotations list',
+        content: { 'application/json': { schema: QuotationsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/quotations/{quotationId}',
+    tags: ['Quotations'],
+    summary: 'Get a single quotation detail',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ quotationId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Quotation detail',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/quotations/{quotationId}',
+    tags: ['Quotations'],
+    summary: 'Update a DRAFT quotation (blocked on submitted or accepted quotations)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ quotationId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateQuotationRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated draft quotation',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/quotations/{quotationId}/submit',
+    tags: ['Quotations'],
+    summary: 'Submit a DRAFT quotation to the customer',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ quotationId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Quotation submitted',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/quotations/{quotationId}/accept',
+    tags: ['Quotations'],
+    summary: 'Accept a submitted quotation atomically with Idempotency-Key and immutable snapshot',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ quotationId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Quotation accepted and immutable snapshot frozen',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/quotations/{quotationId}/reject',
+    tags: ['Quotations'],
+    summary: 'Reject a submitted quotation',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ quotationId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: RejectQuotationRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Quotation rejected',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/quotations/{quotationId}/request-revision',
+    tags: ['Quotations'],
+    summary: 'Request a customer revision on a submitted quotation',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ quotationId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: RequestRevisionRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Quotation marked superseded for revision',
+        content: { 'application/json': { schema: QuotationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/quotations/{quotationId}/change-orders',
+    tags: ['Change Orders'],
+    summary: 'Propose an itemized post-acceptance change order for explicit customer approval',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ quotationId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateChangeOrderRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Change order proposed',
+        content: { 'application/json': { schema: ChangeOrderResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/quotations/{quotationId}/change-orders',
+    tags: ['Change Orders'],
+    summary: 'List change orders linked to an accepted quotation',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ quotationId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Change orders and approved additional INR total',
+        content: { 'application/json': { schema: ChangeOrdersListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/change-orders/{changeOrderId}/respond',
+    tags: ['Change Orders'],
+    summary: 'Approve or reject a proposed change order (customer owner only)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ changeOrderId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: RespondChangeOrderRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Change order decision recorded',
+        content: { 'application/json': { schema: ChangeOrderResponseSchema } },
       },
     },
   });

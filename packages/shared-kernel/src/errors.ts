@@ -44,6 +44,16 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class UnprocessableEntityError extends AppError {
+  constructor(
+    code = 'UNPROCESSABLE_ENTITY',
+    message = 'Request cannot be processed',
+    details?: unknown,
+  ) {
+    super({ code, message, httpStatus: 422, details });
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(code = 'CONFLICT', message = 'Resource state conflict', details?: unknown) {
     super({ code, message, httpStatus: 409, details });

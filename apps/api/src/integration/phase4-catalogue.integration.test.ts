@@ -12,10 +12,15 @@ import { seedCatalogueCatalog } from '../shared/db/seed-catalogue.js';
 import { seedRbacCatalog } from '../shared/db/seed-rbac.js';
 import {
   auditLogs,
+  changeOrderItems,
+  changeOrders,
   fileObjects,
+  idempotencyKeys,
   organizations,
   outboxEvents,
   providerServices,
+  quotationItems,
+  quotations,
   repairRequests,
   roles,
   serviceCategories,
@@ -89,6 +94,11 @@ describe('Phase 4 Catalogue, Valkey Cache, Decimal Pricing, PIN Coverage & Zero-
   beforeEach(async () => {
     emailAdapter.sent.length = 0;
     smsAdapter.sent.length = 0;
+    await db.delete(changeOrderItems);
+    await db.delete(changeOrders);
+    await db.delete(quotationItems);
+    await db.delete(quotations);
+    await db.delete(idempotencyKeys);
     await db.delete(repairRequests);
     await db.delete(providerServices);
     await db.delete(serviceCategories);

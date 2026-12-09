@@ -62,9 +62,14 @@ import { CatalogueService } from './modules/catalogue/catalogue.service.js';
 import { CatalogueController } from './modules/catalogue/catalogue.controller.js';
 import { createCatalogueRouters } from './modules/catalogue/catalogue.routes.js';
 import { RequestsRepository } from './modules/requests/requests.repository.js';
+import { RequestsFacade } from './modules/requests/requests.facade.js';
 import { RequestsService } from './modules/requests/requests.service.js';
 import { RequestsController } from './modules/requests/requests.controller.js';
 import { createRequestsRouters } from './modules/requests/requests.routes.js';
+import { QuotationsRepository } from './modules/quotations/quotations.repository.js';
+import { QuotationsService } from './modules/quotations/quotations.service.js';
+import { QuotationsController } from './modules/quotations/quotations.controller.js';
+import { createQuotationsRouters } from './modules/quotations/quotations.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -263,6 +268,7 @@ export function createApp(deps: AppDependencies): Express {
       });
 
     const requestsRepo = new RequestsRepository(deps.db);
+    const requestsFacade = new RequestsFacade(requestsRepo);
     const requestsService = new RequestsService({
       repo: requestsRepo,
       customersFacade,
@@ -278,15 +284,38 @@ export function createApp(deps: AppDependencies): Express {
       maxImageUploadBytes: deps.env.MAX_IMAGE_UPLOAD_BYTES,
     });
 
+    const quotationsRepo = new QuotationsRepository(deps.db);
+    const quotationsService = new QuotationsService({
+      repo: quotationsRepo,
+      requestsFacade,
+      techniciansFacade,
+      organizationsFacade,
+    });
+    const quotationsController = new QuotationsController(quotationsService);
+    const {
+      requestQuotationsRouter,
+      technicianQuotationsRouter,
+      quotationsRouter,
+      changeOrdersRouter,
+    } = createQuotationsRouters({
+      controller: quotationsController,
+      authenticate,
+      db: deps.db,
+    });
+
     v1.use('/auth', authRouter);
     v1.use('/admin/users', adminUsersRouter);
     v1.use('/admin/verification', adminVerificationRouter);
     v1.use('/admin/service-categories', adminCategoriesRouter);
     v1.use('/admin/services', adminServicesRouter);
     v1.use('/customer', customersRouter);
+    v1.use('/repair-requests', requestQuotationsRouter);
     v1.use('/repair-requests', repairRequestsRouter);
+    v1.use('/quotations', quotationsRouter);
+    v1.use('/change-orders', changeOrdersRouter);
     v1.use('/organizations', orgServicesRouter);
     v1.use('/organizations', organizationsRouter);
+    v1.use('/technicians', technicianQuotationsRouter);
     v1.use('/technicians', technicianOpportunitiesRouter);
     v1.use('/technicians', schedulingRouter);
     v1.use('/technicians', techniciansRouter);

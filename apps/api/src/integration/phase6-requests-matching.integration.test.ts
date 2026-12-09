@@ -12,11 +12,16 @@ import { seedCatalogueCatalog } from '../shared/db/seed-catalogue.js';
 import { seedRbacCatalog } from '../shared/db/seed-rbac.js';
 import {
   auditLogs,
+  changeOrderItems,
+  changeOrders,
   fileObjects,
+  idempotencyKeys,
   matchingCandidates,
   matchingRuns,
   organizations,
   outboxEvents,
+  quotationItems,
+  quotations,
   repairRequests,
   roles,
   serviceCategories,
@@ -101,6 +106,11 @@ describe('Phase 6 Repair Requests, EXIF Stripping, Ownership Isolation (#1), Mat
   beforeEach(async () => {
     emailAdapter.sent.length = 0;
     smsAdapter.sent.length = 0;
+    await db.delete(changeOrderItems);
+    await db.delete(changeOrders);
+    await db.delete(quotationItems);
+    await db.delete(quotations);
+    await db.delete(idempotencyKeys);
     await db.delete(matchingCandidates);
     await db.delete(matchingRuns);
     await db.delete(repairRequests);

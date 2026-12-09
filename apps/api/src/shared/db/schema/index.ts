@@ -5,4 +5,5 @@ export * from './organizations-technicians.tables.js';
 export * from './catalogue.tables.js';
 export * from './scheduling.tables.js';
 export * from './requests-matching.tables.js';
+export * from './quotations.tables.js';
 export * from './outbox.tables.js';

@@ -193,10 +193,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -368,10 +371,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -422,10 +428,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -548,10 +557,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -739,10 +751,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -793,10 +808,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -965,10 +983,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -5866,10 +5887,13 @@ paths:
                           - BOOKING_SLOT_CONFLICT
                           - QUOTATION_IMMUTABLE
                           - IDEMPOTENCY_CONFLICT
+                          - IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD
+                          - CONCURRENT_REQUEST_IN_FLIGHT
                           - OPTIMISTIC_LOCK_CONFLICT
                           - UNSUPPORTED_MEDIA_TYPE
                           - SERVICE_AREA_UNSUPPORTED
                           - QUOTATION_EXPIRED
+                          - CHANGE_ORDER_EXPIRED
                           - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
                           - RATE_LIMIT_EXCEEDED
                           - DEPENDENCY_UNAVAILABLE
@@ -10630,6 +10654,2979 @@ paths:
                       - attachments
                       - offeredAt
                       - expiresAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/repair-requests/{requestId}/quotes:
+    post:
+      tags:
+        - Quotations
+      summary: Create a quotation (draft or submitted) for an offered repair request
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parentQuotationId:
+                  type: string
+                  format: uuid
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      itemType:
+                        type: string
+                        enum:
+                          - VISIT_FEE
+                          - LABOUR
+                          - PART
+                          - DIAGNOSTIC
+                      description:
+                        type: string
+                        minLength: 3
+                        maxLength: 240
+                      quantity:
+                        type: string
+                        pattern: ^(?!0+(\.0{1,2})?$)\d+(\.\d{1,2})?$
+                        default: "1.00"
+                      unitPriceInr:
+                        type: string
+                        pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                    required:
+                      - itemType
+                      - description
+                      - unitPriceInr
+                  minItems: 1
+                  maxItems: 30
+                discountInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                  default: "0.00"
+                taxInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                  default: "0.00"
+                warrantyDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                  default: 30
+                warrantyTerms:
+                  type: string
+                  minLength: 5
+                  maxLength: 400
+                  default: Standard workmanship warranty covering quoted labour and replaced parts
+                scopeNotes:
+                  type: string
+                  minLength: 8
+                  maxLength: 2000
+                validHours:
+                  type: integer
+                  minimum: 1
+                  maximum: 168
+                  default: 24
+                validUntil:
+                  type: string
+                  format: date-time
+                proposedStartAt:
+                  type: string
+                  format: date-time
+                proposedEndAt:
+                  type: string
+                  format: date-time
+                submitImmediately:
+                  type: boolean
+                  default: true
+              required:
+                - items
+                - scopeNotes
+      responses:
+        "201":
+          description: Quotation created with server-computed INR decimal totals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/repair-requests/{requestId}/quotations:
+    get:
+      tags:
+        - Quotations
+      summary: List quotations for a repair request scoped by customer owner or
+        quoting party
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      responses:
+        "200":
+          description: Quotations comparison list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      quotations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            repairRequestId:
+                              type: string
+                              format: uuid
+                            requestCode:
+                              type: string
+                            technicianId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            technicianCode:
+                              type:
+                                - string
+                                - "null"
+                            technicianName:
+                              type:
+                                - string
+                                - "null"
+                            organizationId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            organizationName:
+                              type:
+                                - string
+                                - "null"
+                            createdByUserId:
+                              type: string
+                              format: uuid
+                            parentQuotationId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            version:
+                              type: integer
+                            status:
+                              type: string
+                              enum:
+                                - DRAFT
+                                - SUBMITTED
+                                - ACCEPTED
+                                - REJECTED
+                                - EXPIRED
+                                - SUPERSEDED
+                            currency:
+                              type: string
+                              enum:
+                                - INR
+                            visitFeeInr:
+                              type: string
+                            labourSubtotalInr:
+                              type: string
+                            partsSubtotalInr:
+                              type: string
+                            discountInr:
+                              type: string
+                            taxInr:
+                              type: string
+                            totalInr:
+                              type: string
+                            warrantyDays:
+                              type: integer
+                            warrantyTerms:
+                              type: string
+                            scopeNotes:
+                              type: string
+                            revisionNote:
+                              type:
+                                - string
+                                - "null"
+                            decisionReason:
+                              type:
+                                - string
+                                - "null"
+                            proposedStartAt:
+                              type:
+                                - string
+                                - "null"
+                            proposedEndAt:
+                              type:
+                                - string
+                                - "null"
+                            validUntil:
+                              type: string
+                            acceptedSnapshot:
+                              type:
+                                - object
+                                - "null"
+                              additionalProperties: {}
+                            items:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  itemType:
+                                    type: string
+                                    enum:
+                                      - VISIT_FEE
+                                      - LABOUR
+                                      - PART
+                                      - DIAGNOSTIC
+                                  description:
+                                    type: string
+                                  quantity:
+                                    type: string
+                                  unitPriceInr:
+                                    type: string
+                                  lineTotalInr:
+                                    type: string
+                                  sortOrder:
+                                    type: integer
+                                required:
+                                  - id
+                                  - itemType
+                                  - description
+                                  - quantity
+                                  - unitPriceInr
+                                  - lineTotalInr
+                                  - sortOrder
+                            submittedAt:
+                              type:
+                                - string
+                                - "null"
+                            acceptedAt:
+                              type:
+                                - string
+                                - "null"
+                            rejectedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - repairRequestId
+                            - requestCode
+                            - technicianId
+                            - technicianCode
+                            - technicianName
+                            - organizationId
+                            - organizationName
+                            - createdByUserId
+                            - parentQuotationId
+                            - version
+                            - status
+                            - currency
+                            - visitFeeInr
+                            - labourSubtotalInr
+                            - partsSubtotalInr
+                            - discountInr
+                            - taxInr
+                            - totalInr
+                            - warrantyDays
+                            - warrantyTerms
+                            - scopeNotes
+                            - revisionNote
+                            - decisionReason
+                            - proposedStartAt
+                            - proposedEndAt
+                            - validUntil
+                            - acceptedSnapshot
+                            - items
+                            - submittedAt
+                            - acceptedAt
+                            - rejectedAt
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - quotations
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/quotations:
+    get:
+      tags:
+        - Quotations
+      summary: List quotations authored by the authenticated technician
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Technician quotations list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      quotations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            repairRequestId:
+                              type: string
+                              format: uuid
+                            requestCode:
+                              type: string
+                            technicianId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            technicianCode:
+                              type:
+                                - string
+                                - "null"
+                            technicianName:
+                              type:
+                                - string
+                                - "null"
+                            organizationId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            organizationName:
+                              type:
+                                - string
+                                - "null"
+                            createdByUserId:
+                              type: string
+                              format: uuid
+                            parentQuotationId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            version:
+                              type: integer
+                            status:
+                              type: string
+                              enum:
+                                - DRAFT
+                                - SUBMITTED
+                                - ACCEPTED
+                                - REJECTED
+                                - EXPIRED
+                                - SUPERSEDED
+                            currency:
+                              type: string
+                              enum:
+                                - INR
+                            visitFeeInr:
+                              type: string
+                            labourSubtotalInr:
+                              type: string
+                            partsSubtotalInr:
+                              type: string
+                            discountInr:
+                              type: string
+                            taxInr:
+                              type: string
+                            totalInr:
+                              type: string
+                            warrantyDays:
+                              type: integer
+                            warrantyTerms:
+                              type: string
+                            scopeNotes:
+                              type: string
+                            revisionNote:
+                              type:
+                                - string
+                                - "null"
+                            decisionReason:
+                              type:
+                                - string
+                                - "null"
+                            proposedStartAt:
+                              type:
+                                - string
+                                - "null"
+                            proposedEndAt:
+                              type:
+                                - string
+                                - "null"
+                            validUntil:
+                              type: string
+                            acceptedSnapshot:
+                              type:
+                                - object
+                                - "null"
+                              additionalProperties: {}
+                            items:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  itemType:
+                                    type: string
+                                    enum:
+                                      - VISIT_FEE
+                                      - LABOUR
+                                      - PART
+                                      - DIAGNOSTIC
+                                  description:
+                                    type: string
+                                  quantity:
+                                    type: string
+                                  unitPriceInr:
+                                    type: string
+                                  lineTotalInr:
+                                    type: string
+                                  sortOrder:
+                                    type: integer
+                                required:
+                                  - id
+                                  - itemType
+                                  - description
+                                  - quantity
+                                  - unitPriceInr
+                                  - lineTotalInr
+                                  - sortOrder
+                            submittedAt:
+                              type:
+                                - string
+                                - "null"
+                            acceptedAt:
+                              type:
+                                - string
+                                - "null"
+                            rejectedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - repairRequestId
+                            - requestCode
+                            - technicianId
+                            - technicianCode
+                            - technicianName
+                            - organizationId
+                            - organizationName
+                            - createdByUserId
+                            - parentQuotationId
+                            - version
+                            - status
+                            - currency
+                            - visitFeeInr
+                            - labourSubtotalInr
+                            - partsSubtotalInr
+                            - discountInr
+                            - taxInr
+                            - totalInr
+                            - warrantyDays
+                            - warrantyTerms
+                            - scopeNotes
+                            - revisionNote
+                            - decisionReason
+                            - proposedStartAt
+                            - proposedEndAt
+                            - validUntil
+                            - acceptedSnapshot
+                            - items
+                            - submittedAt
+                            - acceptedAt
+                            - rejectedAt
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - quotations
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/quotations/{quotationId}:
+    get:
+      tags:
+        - Quotations
+      summary: Get a single quotation detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      responses:
+        "200":
+          description: Quotation detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    patch:
+      tags:
+        - Quotations
+      summary: Update a DRAFT quotation (blocked on submitted or accepted quotations)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      itemType:
+                        type: string
+                        enum:
+                          - VISIT_FEE
+                          - LABOUR
+                          - PART
+                          - DIAGNOSTIC
+                      description:
+                        type: string
+                        minLength: 3
+                        maxLength: 240
+                      quantity:
+                        type: string
+                        pattern: ^(?!0+(\.0{1,2})?$)\d+(\.\d{1,2})?$
+                        default: "1.00"
+                      unitPriceInr:
+                        type: string
+                        pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                    required:
+                      - itemType
+                      - description
+                      - unitPriceInr
+                  minItems: 1
+                  maxItems: 30
+                discountInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                taxInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                warrantyDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                warrantyTerms:
+                  type: string
+                  minLength: 5
+                  maxLength: 400
+                scopeNotes:
+                  type: string
+                  minLength: 8
+                  maxLength: 2000
+                validUntil:
+                  type: string
+                  format: date-time
+      responses:
+        "200":
+          description: Updated draft quotation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/quotations/{quotationId}/submit:
+    post:
+      tags:
+        - Quotations
+      summary: Submit a DRAFT quotation to the customer
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      responses:
+        "200":
+          description: Quotation submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/quotations/{quotationId}/accept:
+    post:
+      tags:
+        - Quotations
+      summary: Accept a submitted quotation atomically with Idempotency-Key and
+        immutable snapshot
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      responses:
+        "200":
+          description: Quotation accepted and immutable snapshot frozen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/quotations/{quotationId}/reject:
+    post:
+      tags:
+        - Quotations
+      summary: Reject a submitted quotation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 300
+      responses:
+        "200":
+          description: Quotation rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/quotations/{quotationId}/request-revision:
+    post:
+      tags:
+        - Quotations
+      summary: Request a customer revision on a submitted quotation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  minLength: 5
+                  maxLength: 400
+              required:
+                - note
+      responses:
+        "200":
+          description: Quotation marked superseded for revision
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      technicianCode:
+                        type:
+                          - string
+                          - "null"
+                      technicianName:
+                        type:
+                          - string
+                          - "null"
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationName:
+                        type:
+                          - string
+                          - "null"
+                      createdByUserId:
+                        type: string
+                        format: uuid
+                      parentQuotationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      version:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - SUBMITTED
+                          - ACCEPTED
+                          - REJECTED
+                          - EXPIRED
+                          - SUPERSEDED
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      visitFeeInr:
+                        type: string
+                      labourSubtotalInr:
+                        type: string
+                      partsSubtotalInr:
+                        type: string
+                      discountInr:
+                        type: string
+                      taxInr:
+                        type: string
+                      totalInr:
+                        type: string
+                      warrantyDays:
+                        type: integer
+                      warrantyTerms:
+                        type: string
+                      scopeNotes:
+                        type: string
+                      revisionNote:
+                        type:
+                          - string
+                          - "null"
+                      decisionReason:
+                        type:
+                          - string
+                          - "null"
+                      proposedStartAt:
+                        type:
+                          - string
+                          - "null"
+                      proposedEndAt:
+                        type:
+                          - string
+                          - "null"
+                      validUntil:
+                        type: string
+                      acceptedSnapshot:
+                        type:
+                          - object
+                          - "null"
+                        additionalProperties: {}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - VISIT_FEE
+                                - LABOUR
+                                - PART
+                                - DIAGNOSTIC
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      acceptedAt:
+                        type:
+                          - string
+                          - "null"
+                      rejectedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - repairRequestId
+                      - requestCode
+                      - technicianId
+                      - technicianCode
+                      - technicianName
+                      - organizationId
+                      - organizationName
+                      - createdByUserId
+                      - parentQuotationId
+                      - version
+                      - status
+                      - currency
+                      - visitFeeInr
+                      - labourSubtotalInr
+                      - partsSubtotalInr
+                      - discountInr
+                      - taxInr
+                      - totalInr
+                      - warrantyDays
+                      - warrantyTerms
+                      - scopeNotes
+                      - revisionNote
+                      - decisionReason
+                      - proposedStartAt
+                      - proposedEndAt
+                      - validUntil
+                      - acceptedSnapshot
+                      - items
+                      - submittedAt
+                      - acceptedAt
+                      - rejectedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/quotations/{quotationId}/change-orders:
+    post:
+      tags:
+        - Change Orders
+      summary: Propose an itemized post-acceptance change order for explicit customer
+        approval
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bookingId:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  minLength: 5
+                  maxLength: 180
+                justification:
+                  type: string
+                  minLength: 10
+                  maxLength: 1000
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      itemType:
+                        type: string
+                        enum:
+                          - LABOUR
+                          - PART
+                      description:
+                        type: string
+                        minLength: 3
+                        maxLength: 240
+                      quantity:
+                        type: string
+                        pattern: ^(?!0+(\.0{1,2})?$)\d+(\.\d{1,2})?$
+                        default: "1.00"
+                      unitPriceInr:
+                        type: string
+                        pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                    required:
+                      - itemType
+                      - description
+                      - unitPriceInr
+                  minItems: 1
+                  maxItems: 20
+                taxInr:
+                  type: string
+                  pattern: ^(0|[1-9]\d*)(\.\d{1,2})?$
+                  default: "0.00"
+                validHours:
+                  type: integer
+                  minimum: 1
+                  maximum: 72
+                  default: 12
+                expiresAt:
+                  type: string
+                  format: date-time
+              required:
+                - title
+                - justification
+                - items
+      responses:
+        "201":
+          description: Change order proposed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      quotationId:
+                        type: string
+                        format: uuid
+                      quotationCode:
+                        type: string
+                      bookingId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      proposedByUserId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - PROPOSED
+                          - APPROVED
+                          - REJECTED
+                          - EXPIRED
+                      reasonCode:
+                        type: string
+                      title:
+                        type: string
+                      justification:
+                        type: string
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      additionalSubtotalInr:
+                        type: string
+                      additionalTaxInr:
+                        type: string
+                      additionalTotalInr:
+                        type: string
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - LABOUR
+                                - PART
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      expiresAt:
+                        type: string
+                      decisionNote:
+                        type:
+                          - string
+                          - "null"
+                      respondedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - quotationId
+                      - quotationCode
+                      - bookingId
+                      - repairRequestId
+                      - proposedByUserId
+                      - status
+                      - reasonCode
+                      - title
+                      - justification
+                      - currency
+                      - additionalSubtotalInr
+                      - additionalTaxInr
+                      - additionalTotalInr
+                      - items
+                      - expiresAt
+                      - decisionNote
+                      - respondedAt
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    get:
+      tags:
+        - Change Orders
+      summary: List change orders linked to an accepted quotation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: quotationId
+          in: path
+      responses:
+        "200":
+          description: Change orders and approved additional INR total
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      changeOrders:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            quotationId:
+                              type: string
+                              format: uuid
+                            quotationCode:
+                              type: string
+                            bookingId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            repairRequestId:
+                              type: string
+                              format: uuid
+                            proposedByUserId:
+                              type: string
+                              format: uuid
+                            status:
+                              type: string
+                              enum:
+                                - PROPOSED
+                                - APPROVED
+                                - REJECTED
+                                - EXPIRED
+                            reasonCode:
+                              type: string
+                            title:
+                              type: string
+                            justification:
+                              type: string
+                            currency:
+                              type: string
+                              enum:
+                                - INR
+                            additionalSubtotalInr:
+                              type: string
+                            additionalTaxInr:
+                              type: string
+                            additionalTotalInr:
+                              type: string
+                            items:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  itemType:
+                                    type: string
+                                    enum:
+                                      - LABOUR
+                                      - PART
+                                  description:
+                                    type: string
+                                  quantity:
+                                    type: string
+                                  unitPriceInr:
+                                    type: string
+                                  lineTotalInr:
+                                    type: string
+                                  sortOrder:
+                                    type: integer
+                                required:
+                                  - id
+                                  - itemType
+                                  - description
+                                  - quantity
+                                  - unitPriceInr
+                                  - lineTotalInr
+                                  - sortOrder
+                            expiresAt:
+                              type: string
+                            decisionNote:
+                              type:
+                                - string
+                                - "null"
+                            respondedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - quotationId
+                            - quotationCode
+                            - bookingId
+                            - repairRequestId
+                            - proposedByUserId
+                            - status
+                            - reasonCode
+                            - title
+                            - justification
+                            - currency
+                            - additionalSubtotalInr
+                            - additionalTaxInr
+                            - additionalTotalInr
+                            - items
+                            - expiresAt
+                            - decisionNote
+                            - respondedAt
+                            - createdAt
+                      approvedAdditionalTotalInr:
+                        type: string
+                    required:
+                      - changeOrders
+                      - approvedAdditionalTotalInr
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/change-orders/{changeOrderId}/respond:
+    post:
+      tags:
+        - Change Orders
+      summary: Approve or reject a proposed change order (customer owner only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: changeOrderId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - APPROVED
+                    - REJECTED
+                note:
+                  type: string
+                  maxLength: 300
+              required:
+                - decision
+      responses:
+        "200":
+          description: Change order decision recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      quotationId:
+                        type: string
+                        format: uuid
+                      quotationCode:
+                        type: string
+                      bookingId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      proposedByUserId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - PROPOSED
+                          - APPROVED
+                          - REJECTED
+                          - EXPIRED
+                      reasonCode:
+                        type: string
+                      title:
+                        type: string
+                      justification:
+                        type: string
+                      currency:
+                        type: string
+                        enum:
+                          - INR
+                      additionalSubtotalInr:
+                        type: string
+                      additionalTaxInr:
+                        type: string
+                      additionalTotalInr:
+                        type: string
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            itemType:
+                              type: string
+                              enum:
+                                - LABOUR
+                                - PART
+                            description:
+                              type: string
+                            quantity:
+                              type: string
+                            unitPriceInr:
+                              type: string
+                            lineTotalInr:
+                              type: string
+                            sortOrder:
+                              type: integer
+                          required:
+                            - id
+                            - itemType
+                            - description
+                            - quantity
+                            - unitPriceInr
+                            - lineTotalInr
+                            - sortOrder
+                      expiresAt:
+                        type: string
+                      decisionNote:
+                        type:
+                          - string
+                          - "null"
+                      respondedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - quotationId
+                      - quotationCode
+                      - bookingId
+                      - repairRequestId
+                      - proposedByUserId
+                      - status
+                      - reasonCode
+                      - title
+                      - justification
+                      - currency
+                      - additionalSubtotalInr
+                      - additionalTaxInr
+                      - additionalTotalInr
+                      - items
+                      - expiresAt
+                      - decisionNote
+                      - respondedAt
+                      - createdAt
                   meta:
                     type: object
                     properties:
