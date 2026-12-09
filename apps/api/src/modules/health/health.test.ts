@@ -73,4 +73,20 @@ describe('Health endpoints & error sanitization', () => {
     expect(JSON.stringify(res.body)).not.toContain('SECRET_DB_PASSWORD_LEAK');
     expect(JSON.stringify(res.body)).not.toContain('at ');
   });
+
+  it('exposes Prometheus /metrics telemetry without leaking secrets', async () => {
+    const app = createApp({
+      env: testEnv,
+      logger: silentLogger,
+      pool: { query: vi.fn().mockResolvedValue({ rows: [] }) } as never,
+      valkey: { ...mockValkey, ping: vi.fn().mockResolvedValue('PONG') } as never,
+    });
+
+    await request(app).get('/api/v1/health/live').expect(200);
+    const res = await request(app).get('/metrics').expect(200);
+    expect(res.headers['content-type']).toContain('text/plain');
+    expect(res.text).toContain('fixloop_postgres_up 1');
+    expect(res.text).toContain('fixloop_valkey_up 1');
+    expect(res.text).toContain('fixloop_http_requests_total');
+  });
 });

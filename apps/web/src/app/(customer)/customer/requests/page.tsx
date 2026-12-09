@@ -11,9 +11,6 @@ import {
   EmptyState,
   Skeleton,
   StatusDot,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   type DataTableColumn,
 } from '@fixloop/ui';
 import { toast } from 'sonner';
@@ -121,13 +118,33 @@ export default function CustomerRequestsPage() {
       }
     >
       <div className="space-y-4">
-        <Tabs value={filter} onValueChange={setFilter}>
-          <TabsList>
-            <TabsTrigger value="all">All requests ({requests.length})</TabsTrigger>
-            <TabsTrigger value="open">Open / draft</TabsTrigger>
-            <TabsTrigger value="quoted">Quoted</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div
+          role="group"
+          aria-label="Filter repair requests"
+          className="inline-flex gap-1 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+        >
+          {(
+            [
+              ['all', `All requests (${requests.length})`],
+              ['open', 'Open / draft'],
+              ['quoted', 'Quoted'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              aria-pressed={filter === val}
+              onClick={() => setFilter(val)}
+              className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                filter === val
+                  ? 'bg-[var(--accent-primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         {loading ? (
           <div className="space-y-2.5" aria-hidden="true">

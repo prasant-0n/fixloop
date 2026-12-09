@@ -30,6 +30,7 @@ const apiEnvSchema = z.object({
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   SMTP_FROM: z.email().default('noreply@fixloop.local'),
   SMS_ADAPTER: z.enum(['dev_logger']).default('dev_logger'),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(5).max(5000).optional(),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

@@ -28,6 +28,7 @@ import type { StoragePort } from './shared/storage/storage.port.js';
 import { FileStorageService } from './shared/storage/file-storage.service.js';
 import { createFilesRouter } from './shared/storage/file-storage.routes.js';
 import { HealthService } from './modules/health/health.service.js';
+import { ApiMetricsRecorder } from './modules/health/metrics.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { IamCrypto } from './modules/iam/iam.crypto.js';
@@ -109,8 +110,17 @@ export function createApp(deps: AppDependencies): Express {
   const app = express();
   app.set('trust proxy', 1);
 
-  // 1. Request ID & Correlation Context
+  // 1. Request ID & Correlation Context + Prometheus Latency Telemetry
   app.use(requestContextMiddleware);
+  const metricsRecorder = new ApiMetricsRecorder();
+  app.use((req, res, next) => {
+    const startNs = process.hrtime.bigint();
+    res.on('finish', () => {
+      const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1_000_000;
+      metricsRecorder.recordRequest(req.method, res.statusCode, elapsedMs);
+    });
+    next();
+  });
 
   // 2. Security Headers
   app.use(helmet());
@@ -167,7 +177,12 @@ export function createApp(deps: AppDependencies): Express {
 
   // Domain Routers (/api/v1)
   const v1 = express.Router();
-  const healthService = new HealthService(deps.pool, deps.valkey);
+  const healthService = new HealthService(deps.pool, deps.valkey, metricsRecorder);
+  app.get('/metrics', async (_req, res) => {
+    const body = await healthService.renderMetricsText();
+    res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    res.status(200).send(body);
+  });
   const healthController = new HealthController(healthService);
   v1.use('/health', createHealthRouter(healthController));
 

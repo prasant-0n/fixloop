@@ -16,7 +16,14 @@ async function bootstrap() {
     logger.warn({ err }, 'Initial Valkey connection failed; health readiness will report degraded');
   }
 
-  const app = createApp({ env, logger, pool, db, valkey });
+  const app = createApp({
+    env,
+    logger,
+    pool,
+    db,
+    valkey,
+    authRateLimitMax: env.AUTH_RATE_LIMIT_MAX ?? (env.NODE_ENV === 'production' ? 15 : 300),
+  });
   const server = app.listen(env.API_PORT, () => {
     logger.info({ port: env.API_PORT, nodeEnv: env.NODE_ENV }, 'FixLoop API listening');
   });

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Calendar, MapPin, Shield } from 'lucide-react';
-import { MoneyDisplay, StatusDot, Tabs, TabsList, TabsTrigger } from '@fixloop/ui';
+import { MoneyDisplay, StatusDot } from '@fixloop/ui';
 
 interface SampleDispatchScenario {
   id: string;
@@ -91,15 +91,30 @@ export function HeroDispatchPreview() {
           <span className="h-3 w-px bg-[var(--border-strong)]" aria-hidden="true" />
           <StatusDot tone="positive">Slot locks on confirm</StatusDot>
         </div>
-        <Tabs value={selectedId} onValueChange={setSelectedId}>
-          <TabsList className="h-8 p-0.5">
-            {SCENARIOS.map((item) => (
-              <TabsTrigger key={item.id} value={item.id} className="h-7 px-2.5 text-xs">
+        <div
+          role="group"
+          aria-label="Dispatch scenario preview"
+          className="inline-flex h-8 items-center rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5"
+        >
+          {SCENARIOS.map((item) => {
+            const active = selectedId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedId(item.id)}
+                className={`inline-flex h-7 items-center rounded-[6px] px-2.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
                 {item.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="p-6">

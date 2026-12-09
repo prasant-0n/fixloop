@@ -18,9 +18,6 @@ import {
   SheetTitle,
   SkeletonSplitPane,
   StatusDot,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   Textarea,
   type DataTableColumn,
 } from '@fixloop/ui';
@@ -181,23 +178,44 @@ export default function AdminExceptionsPage() {
       ) : (
         <div className="space-y-8">
           <div className="space-y-4">
-            <Tabs value={bucket} onValueChange={(v) => setBucket(v as typeof bucket)}>
-              <TabsList>
-                <TabsTrigger value="all">All ({exceptions.length})</TabsTrigger>
-                <TabsTrigger value="unassigned">
-                  Unassigned ({exceptions.filter((e) => e.bucket === 'unassigned').length})
-                </TabsTrigger>
-                <TabsTrigger value="overdue">
-                  Overdue ({exceptions.filter((e) => e.bucket === 'overdue').length})
-                </TabsTrigger>
-                <TabsTrigger value="noshow">
-                  No-shows ({exceptions.filter((e) => e.bucket === 'noshow').length})
-                </TabsTrigger>
-                <TabsTrigger value="dlq">
-                  Failed / DLQ ({exceptions.filter((e) => e.bucket === 'dlq').length})
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <div
+              role="group"
+              aria-label="Filter exception queue"
+              className="inline-flex flex-wrap gap-1 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+            >
+              {(
+                [
+                  ['all', `All (${exceptions.length})`],
+                  [
+                    'unassigned',
+                    `Unassigned (${exceptions.filter((e) => e.bucket === 'unassigned').length})`,
+                  ],
+                  [
+                    'overdue',
+                    `Overdue (${exceptions.filter((e) => e.bucket === 'overdue').length})`,
+                  ],
+                  [
+                    'noshow',
+                    `No-shows (${exceptions.filter((e) => e.bucket === 'noshow').length})`,
+                  ],
+                  ['dlq', `Failed / DLQ (${exceptions.filter((e) => e.bucket === 'dlq').length})`],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  aria-pressed={bucket === val}
+                  onClick={() => setBucket(val)}
+                  className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                    bucket === val
+                      ? 'bg-[var(--accent-primary)] text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
             <DataTable columns={COLUMNS} data={rows} onRowClick={(row) => setActiveItem(row)} />
           </div>

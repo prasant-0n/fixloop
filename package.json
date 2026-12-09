@@ -17,6 +17,7 @@
     "test:unit": "turbo run test:unit",
     "test:integration": "pnpm --filter @fixloop/api test:integration",
     "test:all": "pnpm test:unit && pnpm test:integration",
+    "test:e2e": "playwright test",
     "infra:up": "docker compose up -d postgres valkey mailpit",
     "infra:down": "docker compose down",
     "db:migrate": "pnpm --filter @fixloop/api db:migrate",
@@ -26,7 +27,9 @@
     "contracts:verify": "pnpm --filter @fixloop/contracts verify:openapi"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.10.0",
     "eslint": "^10.16.0",
     "eslint-plugin-boundaries": "^7.4.5",

@@ -73,6 +73,80 @@ services:
         limits:
           memory: 1536M
 
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    container_name: fixloop-api
+    profiles: ['app']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      DATABASE_URL: postgresql://fixloop_migrator:fixloop_migrator_dev_pw@postgres:5432/fixloop_dev
+      VALKEY_URL: redis://:fixloop_valkey_dev_pw@valkey:6379
+      WEB_ORIGIN: http://127.0.0.1:3000
+      JWT_SIGNING_SECRET: ${JWT_SIGNING_SECRET:-prod_preview_jwt_signing_secret_minimum_32_chars}
+      REFRESH_TOKEN_HMAC_SECRET: ${REFRESH_TOKEN_HMAC_SECRET:-prod_preview_refresh_secret_minimum_32_chars}
+      STORAGE_ROOT_DIR: /var/fixloop/uploads
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+    ports:
+      - '127.0.0.1:4000:4000'
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/worker.Dockerfile
+    container_name: fixloop-worker
+    profiles: ['app']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://fixloop_migrator:fixloop_migrator_dev_pw@postgres:5432/fixloop_dev
+      VALKEY_URL: redis://:fixloop_valkey_dev_pw@valkey:6379
+      WEB_ORIGIN: http://127.0.0.1:3000
+      JWT_SIGNING_SECRET: ${JWT_SIGNING_SECRET:-prod_preview_jwt_signing_secret_minimum_32_chars}
+      REFRESH_TOKEN_HMAC_SECRET: ${REFRESH_TOKEN_HMAC_SECRET:-prod_preview_refresh_secret_minimum_32_chars}
+      STORAGE_ROOT_DIR: /var/fixloop/uploads
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    container_name: fixloop-web
+    profiles: ['app']
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+    ports:
+      - '127.0.0.1:3000:3000'
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
 volumes:
   fixloop_pgdata:
   fixloop_valkeydata:
