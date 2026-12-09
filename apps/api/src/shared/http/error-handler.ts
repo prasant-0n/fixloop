@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { MulterError } from 'multer';
 import type { Logger } from '@fixloop/logger';
 import { AppError } from '@fixloop/shared-kernel';
 import { ZodError } from 'zod';
@@ -29,6 +30,22 @@ export function createGlobalErrorHandler(logger: Logger, nodeEnv: string) {
             path: issue.path.join('.'),
             message: issue.message,
           })),
+        },
+        meta: { requestId },
+      });
+      return;
+    }
+
+    if (err instanceof MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      res.status(status).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message:
+            err.code === 'LIMIT_FILE_SIZE'
+              ? 'Uploaded file exceeds the maximum allowed byte size.'
+              : `File upload error: ${err.message}`,
         },
         meta: { requestId },
       });

@@ -21,6 +21,33 @@ import {
   UpdateUserStatusRequestSchema,
   VerifyEmailRequestSchema,
 } from './iam.js';
+import {
+  AcceptInvitationRequestSchema,
+  AdminKycQueueResponseSchema,
+  AdminUsersListResponseSchema,
+  CreateAddressRequestSchema,
+  CreateOrganizationInvitationRequestSchema,
+  CreateOrganizationRequestSchema,
+  CustomerProfileResponseSchema,
+  InvitationPreviewResponseSchema,
+  KycDecisionRequestSchema,
+  OrganizationDocumentResponseSchema,
+  OrganizationInvitationResponseSchema,
+  OrganizationResponseSchema,
+  OrganizationsListResponseSchema,
+  OrganizationStaffResponseSchema,
+  ReplaceTechnicianServiceAreasRequestSchema,
+  ReplaceTechnicianSkillsRequestSchema,
+  TechnicianDocumentResponseSchema,
+  TechnicianProfileResponseSchema,
+  UpdateAddressRequestSchema,
+  UpdateCustomerProfileRequestSchema,
+  UpdateOrganizationRequestSchema,
+  UpdateProviderServiceAreasRequestSchema,
+  UpdateTechnicianProfileRequestSchema,
+  UserAddressResponseSchema,
+  UserAddressesListResponseSchema,
+} from './profiles-orgs-kyc.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -330,6 +357,464 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Account status updated',
         content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/users',
+    tags: ['Admin IAM'],
+    summary: 'List platform users with role assignments',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Users list',
+        content: { 'application/json': { schema: AdminUsersListResponseSchema } },
+      },
+    },
+  });
+
+  // Customer Profile & Addresses
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/customer/profile',
+    tags: ['Customer'],
+    summary: 'Get authenticated customer profile',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Customer profile',
+        content: { 'application/json': { schema: CustomerProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/customer/profile',
+    tags: ['Customer'],
+    summary: 'Update authenticated customer profile',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: UpdateCustomerProfileRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated profile',
+        content: { 'application/json': { schema: CustomerProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/customer/addresses',
+    tags: ['Customer'],
+    summary: 'List saved service addresses owned by the customer',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Customer addresses',
+        content: { 'application/json': { schema: UserAddressesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/customer/addresses',
+    tags: ['Customer'],
+    summary: 'Create a new saved service address',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateAddressRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Address created',
+        content: { 'application/json': { schema: UserAddressResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/customer/addresses/{addressId}',
+    tags: ['Customer'],
+    summary: 'Update a customer-owned service address',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ addressId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateAddressRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Address updated',
+        content: { 'application/json': { schema: UserAddressResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/customer/addresses/{addressId}',
+    tags: ['Customer'],
+    summary: 'Delete a customer-owned service address',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ addressId: z.string().uuid() }),
+    },
+    responses: {
+      200: {
+        description: 'Address deleted',
+        content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  // Organizations & Invitations
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/organizations',
+    tags: ['Organizations'],
+    summary: 'Create a provider organization and assign creator as OWNER',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateOrganizationRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Organization created',
+        content: { 'application/json': { schema: OrganizationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/organizations/mine',
+    tags: ['Organizations'],
+    summary: 'List organizations where the actor holds an active membership',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Actor organizations',
+        content: { 'application/json': { schema: OrganizationsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/organizations/{orgId}',
+    tags: ['Organizations'],
+    summary: 'Get organization profile and documents (strict org tenant scoping)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ orgId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Organization details',
+        content: { 'application/json': { schema: OrganizationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/organizations/{orgId}',
+    tags: ['Organizations'],
+    summary: 'Update organization details (re-opens KYC if GSTIN/legalName changed)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ orgId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateOrganizationRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Organization updated',
+        content: { 'application/json': { schema: OrganizationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/organizations/{orgId}/service-areas',
+    tags: ['Organizations'],
+    summary: 'Replace serviceable 6-digit PIN areas for an organization',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ orgId: z.string().uuid() }),
+      body: {
+        content: { 'application/json': { schema: UpdateProviderServiceAreasRequestSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Service areas updated',
+        content: { 'application/json': { schema: OrganizationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/organizations/{orgId}/staff',
+    tags: ['Organizations'],
+    summary: 'List organization active staff and pending invitations',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ orgId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Staff and invitations',
+        content: { 'application/json': { schema: OrganizationStaffResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/organizations/{orgId}/invitations',
+    tags: ['Organizations'],
+    summary: 'Create a single-use hashed invitation and dispatch email',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ orgId: z.string().uuid() }),
+      body: {
+        content: { 'application/json': { schema: CreateOrganizationInvitationRequestSchema } },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Invitation dispatched',
+        content: { 'application/json': { schema: OrganizationInvitationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/organizations/{orgId}/invitations/{invitationId}',
+    tags: ['Organizations'],
+    summary: 'Revoke a pending organization staff invitation',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ orgId: z.string().uuid(), invitationId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Invitation revoked',
+        content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/organizations/invitations/preview/{token}',
+    tags: ['Organizations'],
+    summary: 'Preview organization invitation metadata by token',
+    request: { params: z.object({ token: z.string().min(16) }) },
+    responses: {
+      200: {
+        description: 'Invitation metadata',
+        content: { 'application/json': { schema: InvitationPreviewResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/organizations/invitations/accept',
+    tags: ['Organizations'],
+    summary: 'Accept a pending single-use organization invitation',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: AcceptInvitationRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Invitation accepted',
+        content: { 'application/json': { schema: OrganizationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/organizations/{orgId}/documents',
+    tags: ['Organizations'],
+    summary: 'Upload organization KYC verification document (magic-byte validated)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ orgId: z.string().uuid() }) },
+    responses: {
+      201: {
+        description: 'Document uploaded',
+        content: { 'application/json': { schema: OrganizationDocumentResponseSchema } },
+      },
+    },
+  });
+
+  // Technicians & KYC
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/technicians/me',
+    tags: ['Technicians'],
+    summary: 'Get authenticated technician profile, skills, areas, and KYC documents',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Technician profile',
+        content: { 'application/json': { schema: TechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/technicians/me',
+    tags: ['Technicians'],
+    summary: 'Create or update authenticated technician profile',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: UpdateTechnicianProfileRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated technician profile',
+        content: { 'application/json': { schema: TechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/technicians/me/skills',
+    tags: ['Technicians'],
+    summary: 'Replace technician trade skills',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: ReplaceTechnicianSkillsRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated technician profile with skills',
+        content: { 'application/json': { schema: TechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/technicians/me/service-areas',
+    tags: ['Technicians'],
+    summary: 'Replace technician serviceable 6-digit PIN areas',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: {
+        content: { 'application/json': { schema: ReplaceTechnicianServiceAreasRequestSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Updated technician profile with service areas',
+        content: { 'application/json': { schema: TechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/technicians/me/documents',
+    tags: ['Technicians'],
+    summary: 'Upload technician KYC document (magic-byte validated)',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      201: {
+        description: 'Technician document uploaded',
+        content: { 'application/json': { schema: TechnicianDocumentResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/technicians/{technicianId}/private',
+    tags: ['Technicians'],
+    summary: 'Get technician private KYC dossier (strict self or verifier access only)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ technicianId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Private technician dossier',
+        content: { 'application/json': { schema: TechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  // Private File Download
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/files/{fileId}',
+    tags: ['Files'],
+    summary: 'Download a private verification document (strict owner/org/verifier authorization)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ fileId: z.string().uuid() }) },
+    responses: {
+      200: { description: 'Binary file attachment stream' },
+      403: {
+        description: 'Forbidden download attempt',
+        content: { 'application/json': { schema: ApiErrorResponseSchema } },
+      },
+    },
+  });
+
+  // Admin KYC Queue & Decisions
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/verification/queue',
+    tags: ['Admin KYC'],
+    summary: 'List technician and organization KYC submissions for review',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'KYC review queue',
+        content: { 'application/json': { schema: AdminKycQueueResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/verification/technicians/{technicianId}/decision',
+    tags: ['Admin KYC'],
+    summary: 'Approve, request resubmission, or reject a technician KYC dossier',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ technicianId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: KycDecisionRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Decision recorded',
+        content: { 'application/json': { schema: TechnicianProfileResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/verification/organizations/{orgId}/decision',
+    tags: ['Admin KYC'],
+    summary: 'Approve, request resubmission, or reject an organization KYC dossier',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ orgId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: KycDecisionRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Organization decision recorded',
+        content: { 'application/json': { schema: OrganizationResponseSchema } },
       },
     },
   });

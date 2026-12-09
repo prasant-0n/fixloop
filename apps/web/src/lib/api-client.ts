@@ -66,7 +66,7 @@ export async function apiRequest<T>(
   const headers = new Headers(fetchInit.headers);
   headers.set('X-Requested-With', 'FixLoopWeb');
 
-  if (fetchInit.body && !headers.has('Content-Type')) {
+  if (fetchInit.body && !(fetchInit.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -108,4 +108,50 @@ export async function apiRequest<T>(
   }
 
   return body.data as T;
+}
+
+export async function downloadProtectedFile(downloadPath: string, filename: string): Promise<void> {
+  const apiUrl = downloadPath.startsWith('/api/v1') ? downloadPath : `/api/v1${downloadPath}`;
+  let token = useAuthStore.getState().accessToken;
+  if (!token) {
+    token = await attemptTokenRefresh();
+  }
+
+  let res = await fetch(apiUrl, {
+    credentials: 'include',
+    headers: {
+      'X-Requested-With': 'FixLoopWeb',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (res.status === 401) {
+    const newToken = await attemptTokenRefresh();
+    if (newToken) {
+      res = await fetch(apiUrl, {
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'FixLoopWeb',
+          Authorization: `Bearer ${newToken}`,
+        },
+      });
+    }
+  }
+
+  if (!res.ok) {
+    throw new ApiClientError('FORBIDDEN_RESOURCE', 'Unable to download document', res.status);
+  }
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }

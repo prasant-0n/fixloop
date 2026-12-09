@@ -1,16 +1,19 @@
 import crypto from 'node:crypto';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
-import type { AccountStatus, AuthUserDto, RoleKey } from '@fixloop/contracts';
+import type { AccountStatus, AdminUserRowDto, AuthUserDto, RoleKey } from '@fixloop/contracts';
 import type { Database } from '../../shared/db/client.js';
 import {
   auditLogs,
   authTokens,
   consentRecords,
   loginEvents,
+  organizationMembers,
+  organizations,
   outboxEvents,
   permissions,
   rolePermissions,
   roles,
+  technicianProfiles,
   userProfiles,
   userRoleAssignments,
   userSessions,
@@ -471,5 +474,89 @@ export class IamRepository {
       payload: event.payload,
       status: 'PENDING',
     });
+  }
+
+  async listAdminUsers(): Promise<AdminUserRowDto[]> {
+    const userRows = await this.db
+      .select({
+        id: users.id,
+        email: users.email,
+        phone: users.phone,
+        accountStatus: users.accountStatus,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
+        createdAt: users.createdAt,
+        fullName: userProfiles.fullName,
+      })
+      .from(users)
+      .innerJoin(userProfiles, eq(users.id, userProfiles.userId))
+      .orderBy(desc(users.createdAt))
+      .limit(200);
+
+    if (userRows.length === 0) return [];
+
+    const roleRows = await this.db
+      .select({
+        userId: userRoleAssignments.userId,
+        roleKey: roles.key,
+        permissionKey: permissions.key,
+      })
+      .from(userRoleAssignments)
+      .innerJoin(roles, eq(userRoleAssignments.roleId, roles.id))
+      .leftJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
+      .leftJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+      .where(isNull(userRoleAssignments.revokedAt));
+
+    const orgRows = await this.db
+      .select({
+        userId: organizationMembers.userId,
+        orgCode: organizations.code,
+      })
+      .from(organizationMembers)
+      .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+      .where(eq(organizationMembers.status, 'ACTIVE'));
+
+    const techRows = await this.db
+      .select({
+        userId: technicianProfiles.userId,
+        code: technicianProfiles.code,
+      })
+      .from(technicianProfiles);
+
+    const roleMap = new Map<string, Set<RoleKey>>();
+    const permMap = new Map<string, Set<string>>();
+    for (const r of roleRows) {
+      if (!roleMap.has(r.userId)) roleMap.set(r.userId, new Set());
+      roleMap.get(r.userId)!.add(r.roleKey as RoleKey);
+      if (r.permissionKey) {
+        if (!permMap.has(r.userId)) permMap.set(r.userId, new Set());
+        permMap.get(r.userId)!.add(r.permissionKey);
+      }
+    }
+
+    const orgMap = new Map<string, string>();
+    for (const o of orgRows) {
+      if (!orgMap.has(o.userId)) orgMap.set(o.userId, o.orgCode);
+    }
+
+    const techMap = new Map<string, string>();
+    for (const t of techRows) {
+      techMap.set(t.userId, t.code);
+    }
+
+    return userRows.map((u) => ({
+      id: u.id,
+      email: u.email,
+      phone: u.phone,
+      fullName: u.fullName,
+      accountStatus: u.accountStatus as AccountStatus,
+      emailVerified: Boolean(u.emailVerifiedAt),
+      phoneVerified: Boolean(u.phoneVerifiedAt),
+      roles: Array.from(roleMap.get(u.id) ?? []),
+      permissions: Array.from(permMap.get(u.id) ?? []),
+      primaryOrganizationCode: orgMap.get(u.id) ?? null,
+      technicianCode: techMap.get(u.id) ?? null,
+      createdAt: u.createdAt.toISOString(),
+    }));
   }
 }

@@ -1,7 +1,13 @@
 import type { Redis } from 'ioredis';
 import type { ApiEnv } from '@fixloop/config';
 import type { Logger } from '@fixloop/logger';
-import type { AuthSessionDto, AuthUserDto, RegisterRequest, RoleKey } from '@fixloop/contracts';
+import type {
+  AdminUserRowDto,
+  AuthSessionDto,
+  AuthUserDto,
+  RegisterRequest,
+  RoleKey,
+} from '@fixloop/contracts';
 import {
   ConflictError,
   ForbiddenError,
@@ -677,6 +683,10 @@ export class IamService {
     if (nextStatus !== 'ACTIVE') {
       await this.markUserRevokedInValkey(targetUserId);
     }
+  }
+
+  async listUsersForAdmin(): Promise<AdminUserRowDto[]> {
+    return this.deps.repo.listAdminUsers();
   }
 }
 

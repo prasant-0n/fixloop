@@ -102,6 +102,12 @@ export function createIamRouters(options: IamRouterOptions): {
   );
 
   const adminUsersRouter = Router();
+  adminUsersRouter.get(
+    '/',
+    authenticate,
+    requirePermission('admin:dashboard:read'),
+    controller.listAdminUsers,
+  );
   adminUsersRouter.post(
     '/:userId/roles',
     authenticate,

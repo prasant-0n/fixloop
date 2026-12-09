@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { AdminUserRowDto } from '@fixloop/contracts';
 import {
   Button,
   DataTable,
@@ -18,58 +19,26 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  Skeleton,
   StatusDot,
   Textarea,
   type DataTableColumn,
 } from '@fixloop/ui';
 import { toast } from 'sonner';
 import { WorkspaceShell } from '@/components/workspace-shell';
+import { ApiClientError, apiRequest } from '@/lib/api-client';
 import { ADMIN_NAV_GROUPS } from '@/lib/workspace-data';
 
-interface UserModerationRow {
-  id: string;
-  name: string;
-  email: string;
-  roles: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
-  orgCode: string;
-}
+type ModStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 
-const INITIAL_USERS: UserModerationRow[] = [
+const COLUMNS: DataTableColumn<AdminUserRowDto>[] = [
   {
-    id: 'u1',
-    name: 'Ananya Nair',
-    email: 'ananya.nair@example.in',
-    roles: 'CUSTOMER',
-    status: 'ACTIVE',
-    orgCode: '—',
-  },
-  {
-    id: 'u2',
-    name: 'Karthik R.',
-    email: 'karthik.r@coolcare.in',
-    roles: 'TECHNICIAN',
-    status: 'ACTIVE',
-    orgCode: 'ORG-104',
-  },
-  {
-    id: 'u3',
-    name: 'Raghavendra S.',
-    email: 'raghavendra@coolcare.in',
-    roles: 'PROVIDER_MANAGER',
-    status: 'ACTIVE',
-    orgCode: 'ORG-104',
-  },
-];
-
-const COLUMNS: DataTableColumn<UserModerationRow>[] = [
-  {
-    accessorKey: 'name',
+    accessorKey: 'fullName',
     header: 'Account holder',
     cell: ({ row }) => (
       <div>
         <div className="text-[13px] font-medium text-[var(--text-primary)]">
-          {row.original.name}
+          {row.original.fullName}
         </div>
         <div className="text-xs text-[var(--text-muted)]">{row.original.email}</div>
       </div>
@@ -79,37 +48,83 @@ const COLUMNS: DataTableColumn<UserModerationRow>[] = [
     accessorKey: 'roles',
     header: 'Roles',
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-[var(--text-secondary)]">{row.original.roles}</span>
+      <span className="font-mono text-xs text-[var(--text-secondary)]">
+        {row.original.roles.join(', ')}
+      </span>
     ),
   },
   {
-    accessorKey: 'orgCode',
-    header: 'Organization',
+    accessorKey: 'primaryOrganizationCode',
+    header: 'Organization / Tech',
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-[var(--text-muted)]">{row.original.orgCode}</span>
+      <span className="font-mono text-xs text-[var(--text-muted)]">
+        {[row.original.primaryOrganizationCode, row.original.technicianCode]
+          .filter(Boolean)
+          .join(' · ') || '—'}
+      </span>
     ),
   },
   {
-    accessorKey: 'status',
+    accessorKey: 'accountStatus',
     header: 'Account status',
     cell: ({ row }) => (
-      <StatusDot tone={row.original.status === 'ACTIVE' ? 'positive' : 'danger'}>
-        {row.original.status}
+      <StatusDot tone={row.original.accountStatus === 'ACTIVE' ? 'positive' : 'danger'}>
+        {row.original.accountStatus}
       </StatusDot>
     ),
   },
 ];
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState(INITIAL_USERS);
+  const [users, setUsers] = useState<AdminUserRowDto[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<UserModerationRow | null>(null);
-  const [nextStatus, setNextStatus] = useState<UserModerationRow['status']>('ACTIVE');
+  const [selected, setSelected] = useState<AdminUserRowDto | null>(null);
+  const [nextStatus, setNextStatus] = useState<ModStatus>('ACTIVE');
   const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiRequest<{ users: AdminUserRowDto[] }>('/admin/users');
+      setUsers(data.users);
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to load users');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
+
+  const applyStatus = async () => {
+    if (!selected) return;
+    setSubmitting(true);
+    try {
+      await apiRequest(`/admin/users/${selected.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          accountStatus: nextStatus,
+          reason: reason.trim(),
+        }),
+      });
+      toast.success(`Updated ${selected.fullName} status to ${nextStatus}`);
+      setSelected(null);
+      setReason('');
+      await loadUsers();
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Status update failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const filtered = users.filter(
     (u) =>
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
+      u.fullName.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase()),
   );
 
@@ -120,32 +135,43 @@ export default function AdminUsersPage() {
       requiredRoles={['ADMIN', 'SUPER_ADMIN']}
       navGroups={ADMIN_NAV_GROUPS}
     >
-      <div className="space-y-4">
-        <div className="max-w-sm">
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email..."
+      {loading ? (
+        <div className="space-y-2.5" aria-hidden="true">
+          <Skeleton className="h-10 w-64 rounded-[8px]" />
+          <Skeleton className="h-56 w-full rounded-[12px]" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="max-w-sm">
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email..."
+            />
+          </div>
+
+          <DataTable
+            columns={COLUMNS}
+            data={filtered}
+            onRowClick={(row) => {
+              setSelected(row);
+              setNextStatus(
+                row.accountStatus === 'SUSPENDED' || row.accountStatus === 'DEACTIVATED'
+                  ? row.accountStatus
+                  : 'ACTIVE',
+              );
+              setReason('');
+            }}
           />
         </div>
-
-        <DataTable
-          columns={COLUMNS}
-          data={filtered}
-          onRowClick={(row) => {
-            setSelected(row);
-            setNextStatus(row.status);
-            setReason('');
-          }}
-        />
-      </div>
+      )}
 
       <Sheet open={selected !== null} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent>
           {selected && (
             <>
               <SheetHeader>
-                <SheetTitle>{selected.name}</SheetTitle>
+                <SheetTitle>{selected.fullName}</SheetTitle>
                 <SheetDescription>{selected.email}</SheetDescription>
               </SheetHeader>
               <SheetBody className="space-y-4">
@@ -153,7 +179,7 @@ export default function AdminUsersPage() {
                   <Label>Account status</Label>
                   <Select
                     value={nextStatus}
-                    onValueChange={(val) => setNextStatus(val as UserModerationRow['status'])}
+                    onValueChange={(val) => setNextStatus(val as ModStatus)}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -177,21 +203,20 @@ export default function AdminUsersPage() {
                 </div>
               </SheetBody>
               <SheetFooter>
-                <Button type="button" variant="outline" onClick={() => setSelected(null)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={submitting}
+                  onClick={() => setSelected(null)}
+                >
                   Cancel
                 </Button>
                 <Button
                   type="button"
-                  disabled={reason.trim().length < 10}
-                  onClick={() => {
-                    setUsers((prev) =>
-                      prev.map((u) => (u.id === selected.id ? { ...u, status: nextStatus } : u)),
-                    );
-                    toast.success(`Updated ${selected.name} status to ${nextStatus}`);
-                    setSelected(null);
-                  }}
+                  disabled={submitting || reason.trim().length < 10}
+                  onClick={() => void applyStatus()}
                 >
-                  Apply & log audit
+                  {submitting ? 'Applying...' : 'Apply & log audit'}
                 </Button>
               </SheetFooter>
             </>

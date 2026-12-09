@@ -1851,4 +1851,4707 @@ paths:
                   - message
                   - data
                   - meta
+  /api/v1/admin/users:
+    get:
+      tags:
+        - Admin IAM
+      summary: List platform users with role assignments
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            email:
+                              type: string
+                              format: email
+                            fullName:
+                              type: string
+                            phone:
+                              type:
+                                - string
+                                - "null"
+                            accountStatus:
+                              type: string
+                              enum:
+                                - PENDING_EMAIL_VERIFICATION
+                                - ACTIVE
+                                - SUSPENDED
+                                - DEACTIVATED
+                                - DELETION_PENDING
+                                - ANONYMIZED
+                            emailVerified:
+                              type: boolean
+                            phoneVerified:
+                              type: boolean
+                            roles:
+                              type: array
+                              items:
+                                type: string
+                                enum:
+                                  - CUSTOMER
+                                  - TECHNICIAN
+                                  - PROVIDER_MANAGER
+                                  - MODERATOR
+                                  - SUPPORT_AGENT
+                                  - ADMIN
+                                  - SUPER_ADMIN
+                            permissions:
+                              type: array
+                              items:
+                                type: string
+                            primaryOrganizationCode:
+                              type:
+                                - string
+                                - "null"
+                            technicianCode:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - email
+                            - fullName
+                            - phone
+                            - accountStatus
+                            - emailVerified
+                            - phoneVerified
+                            - roles
+                            - permissions
+                            - primaryOrganizationCode
+                            - technicianCode
+                            - createdAt
+                    required:
+                      - users
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/customer/profile:
+    get:
+      tags:
+        - Customer
+      summary: Get authenticated customer profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Customer profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+                      phone:
+                        type:
+                          - string
+                          - "null"
+                      fullName:
+                        type: string
+                      preferredLanguage:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - userId
+                      - email
+                      - phone
+                      - fullName
+                      - preferredLanguage
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    patch:
+      tags:
+        - Customer
+      summary: Update authenticated customer profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                preferredLanguage:
+                  type: string
+                  enum:
+                    - en-IN
+                    - hi-IN
+                    - kn-IN
+                  default: en-IN
+              required:
+                - fullName
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+                      phone:
+                        type:
+                          - string
+                          - "null"
+                      fullName:
+                        type: string
+                      preferredLanguage:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - userId
+                      - email
+                      - phone
+                      - fullName
+                      - preferredLanguage
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/customer/addresses:
+    get:
+      tags:
+        - Customer
+      summary: List saved service addresses owned by the customer
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Customer addresses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      addresses:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            userId:
+                              type: string
+                              format: uuid
+                            label:
+                              type: string
+                            streetLine1:
+                              type: string
+                            landmark:
+                              type:
+                                - string
+                                - "null"
+                            city:
+                              type: string
+                            state:
+                              type: string
+                            pincode:
+                              type: string
+                              pattern: ^[1-9][0-9]{5}$
+                            isDefault:
+                              type: boolean
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - userId
+                            - label
+                            - streetLine1
+                            - landmark
+                            - city
+                            - state
+                            - pincode
+                            - isDefault
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - addresses
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    post:
+      tags:
+        - Customer
+      summary: Create a new saved service address
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                streetLine1:
+                  type: string
+                  minLength: 5
+                  maxLength: 200
+                landmark:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 120
+                city:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Bengaluru
+                state:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Karnataka
+                pincode:
+                  type: string
+                  pattern: ^[1-9][0-9]{5}$
+                isDefault:
+                  type: boolean
+                  default: false
+              required:
+                - label
+                - streetLine1
+                - pincode
+      responses:
+        "201":
+          description: Address created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      label:
+                        type: string
+                      streetLine1:
+                        type: string
+                      landmark:
+                        type:
+                          - string
+                          - "null"
+                      city:
+                        type: string
+                      state:
+                        type: string
+                      pincode:
+                        type: string
+                        pattern: ^[1-9][0-9]{5}$
+                      isDefault:
+                        type: boolean
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - label
+                      - streetLine1
+                      - landmark
+                      - city
+                      - state
+                      - pincode
+                      - isDefault
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/customer/addresses/{addressId}:
+    patch:
+      tags:
+        - Customer
+      summary: Update a customer-owned service address
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: addressId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                streetLine1:
+                  type: string
+                  minLength: 5
+                  maxLength: 200
+                landmark:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 120
+                city:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Bengaluru
+                state:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Karnataka
+                pincode:
+                  type: string
+                  pattern: ^[1-9][0-9]{5}$
+                isDefault:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Address updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      label:
+                        type: string
+                      streetLine1:
+                        type: string
+                      landmark:
+                        type:
+                          - string
+                          - "null"
+                      city:
+                        type: string
+                      state:
+                        type: string
+                      pincode:
+                        type: string
+                        pattern: ^[1-9][0-9]{5}$
+                      isDefault:
+                        type: boolean
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - label
+                      - streetLine1
+                      - landmark
+                      - city
+                      - state
+                      - pincode
+                      - isDefault
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    delete:
+      tags:
+        - Customer
+      summary: Delete a customer-owned service address
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: addressId
+          in: path
+      responses:
+        "200":
+          description: Address deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations:
+    post:
+      tags:
+        - Organizations
+      summary: Create a provider organization and assign creator as OWNER
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legalName:
+                  type: string
+                  minLength: 3
+                  maxLength: 160
+                tradeName:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 2
+                  maxLength: 160
+                gstin:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$
+                pan:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[A-Z]{5}[0-9]{4}[A-Z]$
+                primaryCity:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Bengaluru
+                supportPhone:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^(\+91)?[6-9]\d{9}$
+              required:
+                - legalName
+      responses:
+        "201":
+          description: Organization created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      legalName:
+                        type: string
+                      tradeName:
+                        type:
+                          - string
+                          - "null"
+                      gstin:
+                        type:
+                          - string
+                          - "null"
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      primaryCity:
+                        type: string
+                      supportPhone:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GST_CERTIFICATE
+                                - TRADE_LICENSE
+                                - CANCELLED_CHEQUE
+                                - INSURANCE_POLICY
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - legalName
+                      - tradeName
+                      - gstin
+                      - panMasked
+                      - primaryCity
+                      - supportPhone
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycReviewedAt
+                      - servicePincodes
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/mine:
+    get:
+      tags:
+        - Organizations
+      summary: List organizations where the actor holds an active membership
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Actor organizations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      organizations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            legalName:
+                              type: string
+                            tradeName:
+                              type:
+                                - string
+                                - "null"
+                            gstin:
+                              type:
+                                - string
+                                - "null"
+                            panMasked:
+                              type:
+                                - string
+                                - "null"
+                            primaryCity:
+                              type: string
+                            supportPhone:
+                              type:
+                                - string
+                                - "null"
+                            kycStatus:
+                              type: string
+                              enum:
+                                - DRAFT
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            kycReasonCode:
+                              type:
+                                - string
+                                - "null"
+                            kycReviewNotes:
+                              type:
+                                - string
+                                - "null"
+                            kycReviewedAt:
+                              type:
+                                - string
+                                - "null"
+                            servicePincodes:
+                              type: array
+                              items:
+                                type: string
+                            documents:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  fileId:
+                                    type: string
+                                    format: uuid
+                                  documentType:
+                                    type: string
+                                    enum:
+                                      - GST_CERTIFICATE
+                                      - TRADE_LICENSE
+                                      - CANCELLED_CHEQUE
+                                      - INSURANCE_POLICY
+                                  status:
+                                    type: string
+                                    enum:
+                                      - PENDING
+                                      - APPROVED
+                                      - RESUBMIT_REQUIRED
+                                      - REJECTED
+                                  reviewerNote:
+                                    type:
+                                      - string
+                                      - "null"
+                                  originalFilename:
+                                    type: string
+                                  mimeType:
+                                    type: string
+                                  byteSize:
+                                    type: integer
+                                    exclusiveMinimum: 0
+                                  downloadPath:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - fileId
+                                  - documentType
+                                  - status
+                                  - reviewerNote
+                                  - originalFilename
+                                  - mimeType
+                                  - byteSize
+                                  - downloadPath
+                                  - createdAt
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - legalName
+                            - tradeName
+                            - gstin
+                            - panMasked
+                            - primaryCity
+                            - supportPhone
+                            - kycStatus
+                            - kycReasonCode
+                            - kycReviewNotes
+                            - kycReviewedAt
+                            - servicePincodes
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - organizations
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}:
+    get:
+      tags:
+        - Organizations
+      summary: Get organization profile and documents (strict org tenant scoping)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      responses:
+        "200":
+          description: Organization details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      legalName:
+                        type: string
+                      tradeName:
+                        type:
+                          - string
+                          - "null"
+                      gstin:
+                        type:
+                          - string
+                          - "null"
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      primaryCity:
+                        type: string
+                      supportPhone:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GST_CERTIFICATE
+                                - TRADE_LICENSE
+                                - CANCELLED_CHEQUE
+                                - INSURANCE_POLICY
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - legalName
+                      - tradeName
+                      - gstin
+                      - panMasked
+                      - primaryCity
+                      - supportPhone
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycReviewedAt
+                      - servicePincodes
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    patch:
+      tags:
+        - Organizations
+      summary: Update organization details (re-opens KYC if GSTIN/legalName changed)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legalName:
+                  type: string
+                  minLength: 3
+                  maxLength: 160
+                tradeName:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 2
+                  maxLength: 160
+                gstin:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$
+                pan:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[A-Z]{5}[0-9]{4}[A-Z]$
+                primaryCity:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Bengaluru
+                supportPhone:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^(\+91)?[6-9]\d{9}$
+      responses:
+        "200":
+          description: Organization updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      legalName:
+                        type: string
+                      tradeName:
+                        type:
+                          - string
+                          - "null"
+                      gstin:
+                        type:
+                          - string
+                          - "null"
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      primaryCity:
+                        type: string
+                      supportPhone:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GST_CERTIFICATE
+                                - TRADE_LICENSE
+                                - CANCELLED_CHEQUE
+                                - INSURANCE_POLICY
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - legalName
+                      - tradeName
+                      - gstin
+                      - panMasked
+                      - primaryCity
+                      - supportPhone
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycReviewedAt
+                      - servicePincodes
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}/service-areas:
+    put:
+      tags:
+        - Organizations
+      summary: Replace serviceable 6-digit PIN areas for an organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pincodes:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[1-9][0-9]{5}$
+                  minItems: 1
+                  maxItems: 100
+                city:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Bengaluru
+              required:
+                - pincodes
+      responses:
+        "200":
+          description: Service areas updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      legalName:
+                        type: string
+                      tradeName:
+                        type:
+                          - string
+                          - "null"
+                      gstin:
+                        type:
+                          - string
+                          - "null"
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      primaryCity:
+                        type: string
+                      supportPhone:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GST_CERTIFICATE
+                                - TRADE_LICENSE
+                                - CANCELLED_CHEQUE
+                                - INSURANCE_POLICY
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - legalName
+                      - tradeName
+                      - gstin
+                      - panMasked
+                      - primaryCity
+                      - supportPhone
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycReviewedAt
+                      - servicePincodes
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}/staff:
+    get:
+      tags:
+        - Organizations
+      summary: List organization active staff and pending invitations
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      responses:
+        "200":
+          description: Staff and invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      organization:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          code:
+                            type: string
+                          legalName:
+                            type: string
+                          tradeName:
+                            type:
+                              - string
+                              - "null"
+                          gstin:
+                            type:
+                              - string
+                              - "null"
+                          panMasked:
+                            type:
+                              - string
+                              - "null"
+                          primaryCity:
+                            type: string
+                          supportPhone:
+                            type:
+                              - string
+                              - "null"
+                          kycStatus:
+                            type: string
+                            enum:
+                              - DRAFT
+                              - PENDING
+                              - APPROVED
+                              - RESUBMIT_REQUIRED
+                              - REJECTED
+                          kycReasonCode:
+                            type:
+                              - string
+                              - "null"
+                          kycReviewNotes:
+                            type:
+                              - string
+                              - "null"
+                          kycReviewedAt:
+                            type:
+                              - string
+                              - "null"
+                          servicePincodes:
+                            type: array
+                            items:
+                              type: string
+                          documents:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                fileId:
+                                  type: string
+                                  format: uuid
+                                documentType:
+                                  type: string
+                                  enum:
+                                    - GST_CERTIFICATE
+                                    - TRADE_LICENSE
+                                    - CANCELLED_CHEQUE
+                                    - INSURANCE_POLICY
+                                status:
+                                  type: string
+                                  enum:
+                                    - PENDING
+                                    - APPROVED
+                                    - RESUBMIT_REQUIRED
+                                    - REJECTED
+                                reviewerNote:
+                                  type:
+                                    - string
+                                    - "null"
+                                originalFilename:
+                                  type: string
+                                mimeType:
+                                  type: string
+                                byteSize:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                downloadPath:
+                                  type: string
+                                createdAt:
+                                  type: string
+                              required:
+                                - id
+                                - fileId
+                                - documentType
+                                - status
+                                - reviewerNote
+                                - originalFilename
+                                - mimeType
+                                - byteSize
+                                - downloadPath
+                                - createdAt
+                          createdAt:
+                            type: string
+                          updatedAt:
+                            type: string
+                        required:
+                          - id
+                          - code
+                          - legalName
+                          - tradeName
+                          - gstin
+                          - panMasked
+                          - primaryCity
+                          - supportPhone
+                          - kycStatus
+                          - kycReasonCode
+                          - kycReviewNotes
+                          - kycReviewedAt
+                          - servicePincodes
+                          - createdAt
+                          - updatedAt
+                      members:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            organizationId:
+                              type: string
+                              format: uuid
+                            userId:
+                              type: string
+                              format: uuid
+                            fullName:
+                              type: string
+                            email:
+                              type: string
+                              format: email
+                            phone:
+                              type:
+                                - string
+                                - "null"
+                            memberRole:
+                              type: string
+                              enum:
+                                - OWNER
+                                - MANAGER
+                                - TECHNICIAN
+                            status:
+                              type: string
+                              enum:
+                                - ACTIVE
+                                - REMOVED
+                            technicianCode:
+                              type:
+                                - string
+                                - "null"
+                            technicianKycStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - DRAFT
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                                - null
+                            servicePincodes:
+                              type: array
+                              items:
+                                type: string
+                            joinedAt:
+                              type: string
+                          required:
+                            - id
+                            - organizationId
+                            - userId
+                            - fullName
+                            - email
+                            - phone
+                            - memberRole
+                            - status
+                            - technicianCode
+                            - technicianKycStatus
+                            - servicePincodes
+                            - joinedAt
+                      invitations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            organizationId:
+                              type: string
+                              format: uuid
+                            email:
+                              type: string
+                              format: email
+                            memberRole:
+                              type: string
+                              enum:
+                                - OWNER
+                                - MANAGER
+                                - TECHNICIAN
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - ACCEPTED
+                                - REVOKED
+                                - EXPIRED
+                            expiresAt:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - organizationId
+                            - email
+                            - memberRole
+                            - status
+                            - expiresAt
+                            - createdAt
+                    required:
+                      - organization
+                      - members
+                      - invitations
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}/invitations:
+    post:
+      tags:
+        - Organizations
+      summary: Create a single-use hashed invitation and dispatch email
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 255
+                  format: email
+                memberRole:
+                  type: string
+                  enum:
+                    - MANAGER
+                    - TECHNICIAN
+                  default: TECHNICIAN
+              required:
+                - email
+      responses:
+        "201":
+          description: Invitation dispatched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      organizationId:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+                      memberRole:
+                        type: string
+                        enum:
+                          - OWNER
+                          - MANAGER
+                          - TECHNICIAN
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - ACCEPTED
+                          - REVOKED
+                          - EXPIRED
+                      expiresAt:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - organizationId
+                      - email
+                      - memberRole
+                      - status
+                      - expiresAt
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}/invitations/{invitationId}:
+    delete:
+      tags:
+        - Organizations
+      summary: Revoke a pending organization staff invitation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: invitationId
+          in: path
+      responses:
+        "200":
+          description: Invitation revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/invitations/preview/{token}:
+    get:
+      tags:
+        - Organizations
+      summary: Preview organization invitation metadata by token
+      parameters:
+        - schema:
+            type: string
+            minLength: 16
+          required: true
+          name: token
+          in: path
+      responses:
+        "200":
+          description: Invitation metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      organizationName:
+                        type: string
+                      organizationCode:
+                        type: string
+                      emailMasked:
+                        type: string
+                      memberRole:
+                        type: string
+                        enum:
+                          - OWNER
+                          - MANAGER
+                          - TECHNICIAN
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - ACCEPTED
+                          - REVOKED
+                          - EXPIRED
+                      expiresAt:
+                        type: string
+                    required:
+                      - organizationName
+                      - organizationCode
+                      - emailMasked
+                      - memberRole
+                      - status
+                      - expiresAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/invitations/accept:
+    post:
+      tags:
+        - Organizations
+      summary: Accept a pending single-use organization invitation
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 16
+                  maxLength: 256
+              required:
+                - token
+      responses:
+        "200":
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      legalName:
+                        type: string
+                      tradeName:
+                        type:
+                          - string
+                          - "null"
+                      gstin:
+                        type:
+                          - string
+                          - "null"
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      primaryCity:
+                        type: string
+                      supportPhone:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GST_CERTIFICATE
+                                - TRADE_LICENSE
+                                - CANCELLED_CHEQUE
+                                - INSURANCE_POLICY
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - legalName
+                      - tradeName
+                      - gstin
+                      - panMasked
+                      - primaryCity
+                      - supportPhone
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycReviewedAt
+                      - servicePincodes
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/organizations/{orgId}/documents:
+    post:
+      tags:
+        - Organizations
+      summary: Upload organization KYC verification document (magic-byte validated)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      responses:
+        "201":
+          description: Document uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      fileId:
+                        type: string
+                        format: uuid
+                      documentType:
+                        type: string
+                        enum:
+                          - GST_CERTIFICATE
+                          - TRADE_LICENSE
+                          - CANCELLED_CHEQUE
+                          - INSURANCE_POLICY
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      reviewerNote:
+                        type:
+                          - string
+                          - "null"
+                      originalFilename:
+                        type: string
+                      mimeType:
+                        type: string
+                      byteSize:
+                        type: integer
+                        exclusiveMinimum: 0
+                      downloadPath:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - fileId
+                      - documentType
+                      - status
+                      - reviewerNote
+                      - originalFilename
+                      - mimeType
+                      - byteSize
+                      - downloadPath
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me:
+    get:
+      tags:
+        - Technicians
+      summary: Get authenticated technician profile, skills, areas, and KYC documents
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Technician profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      primaryOrganizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycSubmittedAt:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      isAvailableForDispatch:
+                        type: boolean
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GOVT_ID
+                                - TRADE_CERT
+                                - BANK_PROOF
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            decision:
+                              type: string
+                              enum:
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            notes:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - decision
+                            - reasonCode
+                            - notes
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - code
+                      - primaryOrganizationId
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - panMasked
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycSubmittedAt
+                      - kycReviewedAt
+                      - isAvailableForDispatch
+                      - skills
+                      - servicePincodes
+                      - documents
+                      - reviews
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    patch:
+      tags:
+        - Technicians
+      summary: Create or update authenticated technician profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                headline:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 180
+                yearsExperience:
+                  type: integer
+                  minimum: 0
+                  maximum: 60
+                  default: 1
+                primaryCity:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  default: Bengaluru
+                pan:
+                  type:
+                    - string
+                    - "null"
+                  pattern: ^[A-Z]{5}[0-9]{4}[A-Z]$
+              required:
+                - displayName
+      responses:
+        "200":
+          description: Updated technician profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      primaryOrganizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycSubmittedAt:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      isAvailableForDispatch:
+                        type: boolean
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GOVT_ID
+                                - TRADE_CERT
+                                - BANK_PROOF
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            decision:
+                              type: string
+                              enum:
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            notes:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - decision
+                            - reasonCode
+                            - notes
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - code
+                      - primaryOrganizationId
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - panMasked
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycSubmittedAt
+                      - kycReviewedAt
+                      - isAvailableForDispatch
+                      - skills
+                      - servicePincodes
+                      - documents
+                      - reviews
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/skills:
+    put:
+      tags:
+        - Technicians
+      summary: Replace technician trade skills
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                skills:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      skillKey:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                        pattern: ^[a-z0-9-]+$
+                      skillName:
+                        type: string
+                        minLength: 2
+                        maxLength: 120
+                    required:
+                      - skillKey
+                      - skillName
+                  minItems: 1
+                  maxItems: 30
+              required:
+                - skills
+      responses:
+        "200":
+          description: Updated technician profile with skills
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      primaryOrganizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycSubmittedAt:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      isAvailableForDispatch:
+                        type: boolean
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GOVT_ID
+                                - TRADE_CERT
+                                - BANK_PROOF
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            decision:
+                              type: string
+                              enum:
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            notes:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - decision
+                            - reasonCode
+                            - notes
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - code
+                      - primaryOrganizationId
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - panMasked
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycSubmittedAt
+                      - kycReviewedAt
+                      - isAvailableForDispatch
+                      - skills
+                      - servicePincodes
+                      - documents
+                      - reviews
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/service-areas:
+    put:
+      tags:
+        - Technicians
+      summary: Replace technician serviceable 6-digit PIN areas
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pincodes:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[1-9][0-9]{5}$
+                  minItems: 1
+                  maxItems: 100
+              required:
+                - pincodes
+      responses:
+        "200":
+          description: Updated technician profile with service areas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      primaryOrganizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycSubmittedAt:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      isAvailableForDispatch:
+                        type: boolean
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GOVT_ID
+                                - TRADE_CERT
+                                - BANK_PROOF
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            decision:
+                              type: string
+                              enum:
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            notes:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - decision
+                            - reasonCode
+                            - notes
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - code
+                      - primaryOrganizationId
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - panMasked
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycSubmittedAt
+                      - kycReviewedAt
+                      - isAvailableForDispatch
+                      - skills
+                      - servicePincodes
+                      - documents
+                      - reviews
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/documents:
+    post:
+      tags:
+        - Technicians
+      summary: Upload technician KYC document (magic-byte validated)
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Technician document uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      fileId:
+                        type: string
+                        format: uuid
+                      documentType:
+                        type: string
+                        enum:
+                          - GOVT_ID
+                          - TRADE_CERT
+                          - BANK_PROOF
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      reviewerNote:
+                        type:
+                          - string
+                          - "null"
+                      originalFilename:
+                        type: string
+                      mimeType:
+                        type: string
+                      byteSize:
+                        type: integer
+                        exclusiveMinimum: 0
+                      downloadPath:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - fileId
+                      - documentType
+                      - status
+                      - reviewerNote
+                      - originalFilename
+                      - mimeType
+                      - byteSize
+                      - downloadPath
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/{technicianId}/private:
+    get:
+      tags:
+        - Technicians
+      summary: Get technician private KYC dossier (strict self or verifier access only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: technicianId
+          in: path
+      responses:
+        "200":
+          description: Private technician dossier
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      primaryOrganizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycSubmittedAt:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      isAvailableForDispatch:
+                        type: boolean
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GOVT_ID
+                                - TRADE_CERT
+                                - BANK_PROOF
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            decision:
+                              type: string
+                              enum:
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            notes:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - decision
+                            - reasonCode
+                            - notes
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - code
+                      - primaryOrganizationId
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - panMasked
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycSubmittedAt
+                      - kycReviewedAt
+                      - isAvailableForDispatch
+                      - skills
+                      - servicePincodes
+                      - documents
+                      - reviews
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/files/{fileId}:
+    get:
+      tags:
+        - Files
+      summary: Download a private verification document (strict owner/org/verifier
+        authorization)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: fileId
+          in: path
+      responses:
+        "200":
+          description: Binary file attachment stream
+        "403":
+          description: Forbidden download attempt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_ERROR
+                          - UNAUTHENTICATED
+                          - TOKEN_EXPIRED
+                          - TOKEN_REUSE_DETECTED
+                          - FORBIDDEN_RESOURCE
+                          - TENANT_SCOPE_VIOLATION
+                          - TECHNICIAN_NOT_VERIFIED
+                          - RESOURCE_NOT_FOUND
+                          - INVALID_STATE_TRANSITION
+                          - BOOKING_SLOT_CONFLICT
+                          - QUOTATION_IMMUTABLE
+                          - IDEMPOTENCY_CONFLICT
+                          - OPTIMISTIC_LOCK_CONFLICT
+                          - UNSUPPORTED_MEDIA_TYPE
+                          - SERVICE_AREA_UNSUPPORTED
+                          - QUOTATION_EXPIRED
+                          - BOOKING_NOT_ELIGIBLE_FOR_REVIEW
+                          - RATE_LIMIT_EXCEEDED
+                          - DEPENDENCY_UNAVAILABLE
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                      details: {}
+                    required:
+                      - code
+                      - message
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - error
+                  - meta
+  /api/v1/admin/verification/queue:
+    get:
+      tags:
+        - Admin KYC
+      summary: List technician and organization KYC submissions for review
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: KYC review queue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            entityType:
+                              type: string
+                              enum:
+                                - TECHNICIAN
+                                - ORGANIZATION
+                            entityId:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            entityName:
+                              type: string
+                            cityPins:
+                              type: string
+                            taxOrIdentityRef:
+                              type: string
+                            panMasked:
+                              type:
+                                - string
+                                - "null"
+                            kycStatus:
+                              type: string
+                              enum:
+                                - DRAFT
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            reviewNotes:
+                              type:
+                                - string
+                                - "null"
+                            submittedAt:
+                              type:
+                                - string
+                                - "null"
+                            documents:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  fileId:
+                                    type: string
+                                    format: uuid
+                                  documentType:
+                                    type: string
+                                  status:
+                                    type: string
+                                    enum:
+                                      - PENDING
+                                      - APPROVED
+                                      - RESUBMIT_REQUIRED
+                                      - REJECTED
+                                  originalFilename:
+                                    type: string
+                                  downloadPath:
+                                    type: string
+                                  reviewerNote:
+                                    type:
+                                      - string
+                                      - "null"
+                                required:
+                                  - id
+                                  - fileId
+                                  - documentType
+                                  - status
+                                  - originalFilename
+                                  - downloadPath
+                                  - reviewerNote
+                          required:
+                            - entityType
+                            - entityId
+                            - code
+                            - entityName
+                            - cityPins
+                            - taxOrIdentityRef
+                            - panMasked
+                            - kycStatus
+                            - reasonCode
+                            - reviewNotes
+                            - submittedAt
+                            - documents
+                    required:
+                      - items
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/verification/technicians/{technicianId}/decision:
+    post:
+      tags:
+        - Admin KYC
+      summary: Approve, request resubmission, or reject a technician KYC dossier
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: technicianId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - APPROVED
+                    - RESUBMIT_REQUIRED
+                    - REJECTED
+                reasonCode:
+                  type: string
+                  minLength: 2
+                  maxLength: 64
+                notes:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+                documentDecisions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      documentId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      reviewerNote:
+                        type: string
+                        maxLength: 500
+                    required:
+                      - documentId
+                      - status
+              required:
+                - decision
+                - notes
+      responses:
+        "200":
+          description: Decision recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      userId:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      primaryOrganizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      displayName:
+                        type: string
+                      headline:
+                        type:
+                          - string
+                          - "null"
+                      yearsExperience:
+                        type: integer
+                        minimum: 0
+                      primaryCity:
+                        type: string
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycSubmittedAt:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      isAvailableForDispatch:
+                        type: boolean
+                      skills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            skillKey:
+                              type: string
+                            skillName:
+                              type: string
+                          required:
+                            - skillKey
+                            - skillName
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GOVT_ID
+                                - TRADE_CERT
+                                - BANK_PROOF
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            decision:
+                              type: string
+                              enum:
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reasonCode:
+                              type:
+                                - string
+                                - "null"
+                            notes:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - decision
+                            - reasonCode
+                            - notes
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - userId
+                      - code
+                      - primaryOrganizationId
+                      - displayName
+                      - headline
+                      - yearsExperience
+                      - primaryCity
+                      - panMasked
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycSubmittedAt
+                      - kycReviewedAt
+                      - isAvailableForDispatch
+                      - skills
+                      - servicePincodes
+                      - documents
+                      - reviews
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/verification/organizations/{orgId}/decision:
+    post:
+      tags:
+        - Admin KYC
+      summary: Approve, request resubmission, or reject an organization KYC dossier
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: orgId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - APPROVED
+                    - RESUBMIT_REQUIRED
+                    - REJECTED
+                reasonCode:
+                  type: string
+                  minLength: 2
+                  maxLength: 64
+                notes:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+                documentDecisions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      documentId:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      reviewerNote:
+                        type: string
+                        maxLength: 500
+                    required:
+                      - documentId
+                      - status
+              required:
+                - decision
+                - notes
+      responses:
+        "200":
+          description: Organization decision recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      legalName:
+                        type: string
+                      tradeName:
+                        type:
+                          - string
+                          - "null"
+                      gstin:
+                        type:
+                          - string
+                          - "null"
+                      panMasked:
+                        type:
+                          - string
+                          - "null"
+                      primaryCity:
+                        type: string
+                      supportPhone:
+                        type:
+                          - string
+                          - "null"
+                      kycStatus:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - PENDING
+                          - APPROVED
+                          - RESUBMIT_REQUIRED
+                          - REJECTED
+                      kycReasonCode:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewNotes:
+                        type:
+                          - string
+                          - "null"
+                      kycReviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      servicePincodes:
+                        type: array
+                        items:
+                          type: string
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            documentType:
+                              type: string
+                              enum:
+                                - GST_CERTIFICATE
+                                - TRADE_LICENSE
+                                - CANCELLED_CHEQUE
+                                - INSURANCE_POLICY
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - APPROVED
+                                - RESUBMIT_REQUIRED
+                                - REJECTED
+                            reviewerNote:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - documentType
+                            - status
+                            - reviewerNote
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - legalName
+                      - tradeName
+                      - gstin
+                      - panMasked
+                      - primaryCity
+                      - supportPhone
+                      - kycStatus
+                      - kycReasonCode
+                      - kycReviewNotes
+                      - kycReviewedAt
+                      - servicePincodes
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}

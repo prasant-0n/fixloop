@@ -193,4 +193,9 @@ export class IamController {
     );
     sendSuccess(res, 200, 'User account status updated.', { acknowledged: true });
   };
+
+  listAdminUsers = async (_req: Request, res: Response): Promise<void> => {
+    const users = await this.iamService.listUsersForAdmin();
+    sendSuccess(res, 200, 'Users retrieved.', { users });
+  };
 }

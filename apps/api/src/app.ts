@@ -23,14 +23,32 @@ import {
   SmtpEmailAdapter,
 } from './shared/notifications/email.port.js';
 import { DevLoggerSmsAdapter, type SmsPort } from './shared/notifications/sms.port.js';
+import { LocalDiskStorageAdapter } from './shared/storage/local-disk-storage.adapter.js';
+import type { StoragePort } from './shared/storage/storage.port.js';
+import { FileStorageService } from './shared/storage/file-storage.service.js';
+import { createFilesRouter } from './shared/storage/file-storage.routes.js';
 import { HealthService } from './modules/health/health.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { IamCrypto } from './modules/iam/iam.crypto.js';
+import { IamFacade } from './modules/iam/iam.facade.js';
 import { IamRepository } from './modules/iam/iam.repository.js';
 import { IamService } from './modules/iam/iam.service.js';
 import { IamController } from './modules/iam/iam.controller.js';
 import { createIamRouters } from './modules/iam/iam.routes.js';
+import { CustomersRepository } from './modules/customers/customers.repository.js';
+import { CustomersService } from './modules/customers/customers.service.js';
+import { CustomersController } from './modules/customers/customers.controller.js';
+import { createCustomersRouter } from './modules/customers/customers.routes.js';
+import { OrganizationsRepository } from './modules/organizations/organizations.repository.js';
+import { OrganizationsFacade } from './modules/organizations/organizations.facade.js';
+import { OrganizationsService } from './modules/organizations/organizations.service.js';
+import { OrganizationsController } from './modules/organizations/organizations.controller.js';
+import { createOrganizationsRouter } from './modules/organizations/organizations.routes.js';
+import { TechniciansRepository } from './modules/technicians/technicians.repository.js';
+import { TechniciansService } from './modules/technicians/technicians.service.js';
+import { TechniciansController } from './modules/technicians/technicians.controller.js';
+import { createTechniciansRouters } from './modules/technicians/technicians.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -42,6 +60,7 @@ export interface AppDependencies {
   valkey: Pick<Redis, 'ping' | 'get' | 'set' | 'call' | 'status'>;
   emailPort?: EmailPort;
   smsPort?: SmsPort;
+  storagePort?: StoragePort;
   authRateLimitMax?: number;
   authRateLimitPrefix?: string;
   extraRoutes?: (app: Express) => void;
@@ -124,8 +143,17 @@ export function createApp(deps: AppDependencies): Express {
         : new ConsoleEmailAdapter(deps.logger));
 
     const smsPort = deps.smsPort ?? new DevLoggerSmsAdapter(deps.logger, deps.env.NODE_ENV);
+    const storagePort = deps.storagePort ?? new LocalDiskStorageAdapter(deps.env.STORAGE_ROOT_DIR);
+    const fileStorageService = new FileStorageService(
+      deps.db,
+      storagePort,
+      deps.env.MAX_DOC_UPLOAD_BYTES,
+      deps.env.MAX_IMAGE_UPLOAD_BYTES,
+    );
+
     const iamCrypto = new IamCrypto(deps.env);
     const iamRepo = new IamRepository(deps.db);
+    const iamFacade = new IamFacade(iamRepo);
     const iamService = new IamService({
       repo: iamRepo,
       crypto: iamCrypto,
@@ -151,8 +179,51 @@ export function createApp(deps: AppDependencies): Express {
       authRateLimitPrefix: deps.authRateLimitPrefix,
     });
 
+    const customersRepo = new CustomersRepository(deps.db);
+    const customersService = new CustomersService(customersRepo);
+    const customersController = new CustomersController(customersService);
+    const customersRouter = createCustomersRouter(customersController, authenticate);
+
+    const organizationsRepo = new OrganizationsRepository(deps.db);
+    const organizationsFacade = new OrganizationsFacade(organizationsRepo);
+    const organizationsService = new OrganizationsService({
+      repo: organizationsRepo,
+      iamFacade,
+      emailPort,
+      fileStorageService,
+      env: deps.env,
+      logger: deps.logger,
+    });
+    const organizationsController = new OrganizationsController(organizationsService);
+    const organizationsRouter = createOrganizationsRouter({
+      controller: organizationsController,
+      authenticate,
+      maxDocUploadBytes: deps.env.MAX_DOC_UPLOAD_BYTES,
+    });
+
+    const techniciansRepo = new TechniciansRepository(deps.db);
+    const techniciansService = new TechniciansService({
+      repo: techniciansRepo,
+      iamFacade,
+      organizationsFacade,
+      fileStorageService,
+    });
+    const techniciansController = new TechniciansController(techniciansService);
+    const { techniciansRouter, adminVerificationRouter } = createTechniciansRouters({
+      controller: techniciansController,
+      authenticate,
+      maxDocUploadBytes: deps.env.MAX_DOC_UPLOAD_BYTES,
+    });
+
+    const filesRouter = createFilesRouter(fileStorageService, authenticate);
+
     v1.use('/auth', authRouter);
     v1.use('/admin/users', adminUsersRouter);
+    v1.use('/admin/verification', adminVerificationRouter);
+    v1.use('/customer', customersRouter);
+    v1.use('/organizations', organizationsRouter);
+    v1.use('/technicians', techniciansRouter);
+    v1.use('/files', filesRouter);
   }
 
   app.use('/api/v1', v1);

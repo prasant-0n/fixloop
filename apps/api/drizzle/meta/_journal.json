@@ -15,6 +15,13 @@
       "when": 1796391542027,
       "tag": "0001_unknown_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796536467198,
+      "tag": "0002_perpetual_shadow_king",
+      "breakpoints": true
     }
   ]
 }
