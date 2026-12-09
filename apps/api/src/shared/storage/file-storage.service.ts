@@ -6,6 +6,8 @@ import type { ActorContext } from '../auth/auth.middleware.js';
 import type { Database } from '../db/client.js';
 import {
   bookings,
+  disputeEvidence,
+  disputes,
   fileObjects,
   matchingCandidates,
   organizationMembers,
@@ -18,7 +20,12 @@ import type { StoragePort } from './storage.port.js';
 import { type SupportedUploadKind, validateUploadedBinary } from './upload-validator.js';
 
 export type FileAccessScope =
-  'TECH_KYC' | 'ORG_KYC' | 'REQUEST_PHOTO' | 'SERVICE_EVIDENCE' | 'DATA_EXPORT';
+  | 'TECH_KYC'
+  | 'ORG_KYC'
+  | 'REQUEST_PHOTO'
+  | 'SERVICE_EVIDENCE'
+  | 'DISPUTE_EVIDENCE'
+  | 'DATA_EXPORT';
 
 export interface StoredFileRecord {
   id: string;
@@ -242,6 +249,61 @@ export class FileStorageService {
 
         if (ev) {
           if (ev.customerId === actor.userId) {
+            authorized = true;
+          } else if (ev.assignedTechnicianId) {
+            const [tech] = await this.db
+              .select({ id: technicianProfiles.id })
+              .from(technicianProfiles)
+              .where(
+                and(
+                  eq(technicianProfiles.id, ev.assignedTechnicianId),
+                  eq(technicianProfiles.userId, actor.userId),
+                ),
+              )
+              .limit(1);
+            authorized = Boolean(tech);
+          }
+          if (!authorized && ev.organizationId) {
+            const [member] = await this.db
+              .select({ memberRole: organizationMembers.memberRole })
+              .from(organizationMembers)
+              .where(
+                and(
+                  eq(organizationMembers.organizationId, ev.organizationId),
+                  eq(organizationMembers.userId, actor.userId),
+                  eq(organizationMembers.status, 'ACTIVE'),
+                ),
+              )
+              .limit(1);
+            authorized =
+              Boolean(member) &&
+              (member!.memberRole === 'OWNER' || member!.memberRole === 'MANAGER');
+          }
+        }
+      }
+    } else if (fileRow.accessScope === 'DISPUTE_EVIDENCE') {
+      if (
+        fileRow.ownerUserId === actor.userId ||
+        actor.permissions.includes('dispute:resolve') ||
+        actor.permissions.includes('admin:dashboard:read')
+      ) {
+        authorized = true;
+      } else {
+        const [ev] = await this.db
+          .select({
+            openedByUserId: disputes.openedByUserId,
+            customerId: bookings.customerId,
+            assignedTechnicianId: bookings.assignedTechnicianId,
+            organizationId: bookings.organizationId,
+          })
+          .from(disputeEvidence)
+          .innerJoin(disputes, eq(disputeEvidence.disputeId, disputes.id))
+          .innerJoin(bookings, eq(disputes.bookingId, bookings.id))
+          .where(eq(disputeEvidence.fileId, fileRow.id))
+          .limit(1);
+
+        if (ev) {
+          if (ev.openedByUserId === actor.userId || ev.customerId === actor.userId) {
             authorized = true;
           } else if (ev.assignedTechnicianId) {
             const [tech] = await this.db

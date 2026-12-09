@@ -8,4 +8,5 @@ export * from './requests-matching.tables.js';
 export * from './quotations.tables.js';
 export * from './bookings.tables.js';
 export * from './notifications.tables.js';
+export * from './trust.tables.js';
 export * from './outbox.tables.js';

@@ -280,10 +280,11 @@ export class RequestsRepository {
 
   async loadCandidateEvaluationPool(
     serviceId: string,
-  ): Promise<Array<Omit<CandidateEvaluationInput, 'isScheduleAvailable'>>> {
+  ): Promise<Array<Omit<CandidateEvaluationInput, 'isScheduleAvailable'> & { userId: string }>> {
     const techRows = await this.db
       .select({
         technicianId: technicianProfiles.id,
+        userId: technicianProfiles.userId,
         organizationId: technicianProfiles.primaryOrganizationId,
         accountStatus: users.accountStatus,
         kycStatus: technicianProfiles.kycStatus,
@@ -394,6 +395,7 @@ export class RequestsRepository {
 
     return techRows.map((t) => ({
       technicianId: t.technicianId,
+      userId: t.userId,
       organizationId: t.organizationId,
       accountStatus: t.accountStatus,
       kycStatus: t.kycStatus,

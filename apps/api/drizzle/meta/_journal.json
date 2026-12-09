@@ -64,6 +64,13 @@
       "when": 1796815701724,
       "tag": "0008_safe_greymalkin",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796816443533,
+      "tag": "0009_square_hitman",
+      "breakpoints": true
     }
   ]
 }

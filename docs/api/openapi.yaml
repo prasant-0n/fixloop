@@ -20807,6 +20807,8 @@ paths:
                                 - BOOKINGS
                                 - QUOTATIONS
                                 - KYC
+                                - DISPUTES
+                                - SUPPORT
                                 - SYSTEM
                             title:
                               type: string
@@ -20926,6 +20928,8 @@ paths:
                           - BOOKINGS
                           - QUOTATIONS
                           - KYC
+                          - DISPUTES
+                          - SUPPORT
                           - SYSTEM
                       title:
                         type: string
@@ -21545,6 +21549,5008 @@ paths:
                       - accountStatus
                       - sessionsRevoked
                       - anonymizationScheduled
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/bookings/{bookingId}/reviews:
+    post:
+      tags:
+        - Reviews
+      summary: Submit post-completion review for a COMPLETED booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: bookingId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                title:
+                  type: string
+                  minLength: 2
+                  maxLength: 160
+                comment:
+                  type: string
+                  minLength: 5
+                  maxLength: 2000
+              required:
+                - rating
+                - comment
+      responses:
+        "201":
+          description: Review published
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type:
+                          - string
+                          - "null"
+                      customerId:
+                        type: string
+                        format: uuid
+                      customerDisplayName:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      rating:
+                        type: integer
+                        minimum: 1
+                        maximum: 5
+                      title:
+                        type:
+                          - string
+                          - "null"
+                      comment:
+                        type: string
+                      technicianResponse:
+                        type:
+                          - string
+                          - "null"
+                      technicianRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      moderationStatus:
+                        type: string
+                        enum:
+                          - PUBLISHED
+                          - FLAGGED
+                          - HIDDEN
+                          - REMOVED
+                      moderationReason:
+                        type:
+                          - string
+                          - "null"
+                      editableUntil:
+                        type: string
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - bookingId
+                      - bookingCode
+                      - customerId
+                      - customerDisplayName
+                      - technicianId
+                      - organizationId
+                      - rating
+                      - title
+                      - comment
+                      - technicianResponse
+                      - technicianRespondedAt
+                      - moderationStatus
+                      - moderationReason
+                      - editableUntil
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/bookings/{bookingId}/review:
+    get:
+      tags:
+        - Reviews
+      summary: Get review attached to a booking (participant or staff)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: bookingId
+          in: path
+      responses:
+        "200":
+          description: Booking review
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type:
+                          - string
+                          - "null"
+                      customerId:
+                        type: string
+                        format: uuid
+                      customerDisplayName:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      rating:
+                        type: integer
+                        minimum: 1
+                        maximum: 5
+                      title:
+                        type:
+                          - string
+                          - "null"
+                      comment:
+                        type: string
+                      technicianResponse:
+                        type:
+                          - string
+                          - "null"
+                      technicianRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      moderationStatus:
+                        type: string
+                        enum:
+                          - PUBLISHED
+                          - FLAGGED
+                          - HIDDEN
+                          - REMOVED
+                      moderationReason:
+                        type:
+                          - string
+                          - "null"
+                      editableUntil:
+                        type: string
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - bookingId
+                      - bookingCode
+                      - customerId
+                      - customerDisplayName
+                      - technicianId
+                      - organizationId
+                      - rating
+                      - title
+                      - comment
+                      - technicianResponse
+                      - technicianRespondedAt
+                      - moderationStatus
+                      - moderationReason
+                      - editableUntil
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/reviews/{reviewId}:
+    patch:
+      tags:
+        - Reviews
+      summary: Edit own review within active edit window
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: reviewId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                title:
+                  type:
+                    - string
+                    - "null"
+                  minLength: 2
+                  maxLength: 160
+                comment:
+                  type: string
+                  minLength: 5
+                  maxLength: 2000
+      responses:
+        "200":
+          description: Updated review
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type:
+                          - string
+                          - "null"
+                      customerId:
+                        type: string
+                        format: uuid
+                      customerDisplayName:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      rating:
+                        type: integer
+                        minimum: 1
+                        maximum: 5
+                      title:
+                        type:
+                          - string
+                          - "null"
+                      comment:
+                        type: string
+                      technicianResponse:
+                        type:
+                          - string
+                          - "null"
+                      technicianRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      moderationStatus:
+                        type: string
+                        enum:
+                          - PUBLISHED
+                          - FLAGGED
+                          - HIDDEN
+                          - REMOVED
+                      moderationReason:
+                        type:
+                          - string
+                          - "null"
+                      editableUntil:
+                        type: string
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - bookingId
+                      - bookingCode
+                      - customerId
+                      - customerDisplayName
+                      - technicianId
+                      - organizationId
+                      - rating
+                      - title
+                      - comment
+                      - technicianResponse
+                      - technicianRespondedAt
+                      - moderationStatus
+                      - moderationReason
+                      - editableUntil
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/reviews/{reviewId}/response:
+    post:
+      tags:
+        - Reviews
+      summary: Technician or organization manager reply to a customer review
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: reviewId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                response:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+              required:
+                - response
+      responses:
+        "200":
+          description: Review response recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type:
+                          - string
+                          - "null"
+                      customerId:
+                        type: string
+                        format: uuid
+                      customerDisplayName:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      rating:
+                        type: integer
+                        minimum: 1
+                        maximum: 5
+                      title:
+                        type:
+                          - string
+                          - "null"
+                      comment:
+                        type: string
+                      technicianResponse:
+                        type:
+                          - string
+                          - "null"
+                      technicianRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      moderationStatus:
+                        type: string
+                        enum:
+                          - PUBLISHED
+                          - FLAGGED
+                          - HIDDEN
+                          - REMOVED
+                      moderationReason:
+                        type:
+                          - string
+                          - "null"
+                      editableUntil:
+                        type: string
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - bookingId
+                      - bookingCode
+                      - customerId
+                      - customerDisplayName
+                      - technicianId
+                      - organizationId
+                      - rating
+                      - title
+                      - comment
+                      - technicianResponse
+                      - technicianRespondedAt
+                      - moderationStatus
+                      - moderationReason
+                      - editableUntil
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/public/technicians/{technicianId}/reviews:
+    get:
+      tags:
+        - Reviews
+      summary: List published reviews and average rating for an approved technician
+      parameters:
+        - schema:
+            type: string
+          required: true
+          name: technicianId
+          in: path
+      responses:
+        "200":
+          description: Public reviews and rating aggregate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      technicianCode:
+                        type: string
+                      averageRating:
+                        type:
+                          - number
+                          - "null"
+                        minimum: 0
+                        maximum: 5
+                      reviewCount:
+                        type: integer
+                        minimum: 0
+                      reviews:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            bookingId:
+                              type: string
+                              format: uuid
+                            bookingCode:
+                              type:
+                                - string
+                                - "null"
+                            customerId:
+                              type: string
+                              format: uuid
+                            customerDisplayName:
+                              type: string
+                            technicianId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            organizationId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            rating:
+                              type: integer
+                              minimum: 1
+                              maximum: 5
+                            title:
+                              type:
+                                - string
+                                - "null"
+                            comment:
+                              type: string
+                            technicianResponse:
+                              type:
+                                - string
+                                - "null"
+                            technicianRespondedAt:
+                              type:
+                                - string
+                                - "null"
+                            moderationStatus:
+                              type: string
+                              enum:
+                                - PUBLISHED
+                                - FLAGGED
+                                - HIDDEN
+                                - REMOVED
+                            moderationReason:
+                              type:
+                                - string
+                                - "null"
+                            editableUntil:
+                              type: string
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - bookingId
+                            - bookingCode
+                            - customerId
+                            - customerDisplayName
+                            - technicianId
+                            - organizationId
+                            - rating
+                            - title
+                            - comment
+                            - technicianResponse
+                            - technicianRespondedAt
+                            - moderationStatus
+                            - moderationReason
+                            - editableUntil
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - technicianCode
+                      - averageRating
+                      - reviewCount
+                      - reviews
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/reviews/{reviewId}/reports:
+    post:
+      tags:
+        - Trust & Safety
+      summary: Report a review for moderation
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: reviewId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reasonCode:
+                  type: string
+                  enum:
+                    - ABUSE
+                    - HARASSMENT
+                    - SPAM
+                    - FAKE_REVIEW
+                    - FRAUD_SUSPECTED
+                    - OTHER
+                  default: OTHER
+                details:
+                  type: string
+                  minLength: 10
+                  maxLength: 1500
+              required:
+                - details
+      responses:
+        "201":
+          description: Review report opened
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      reporterUserId:
+                        type: string
+                        format: uuid
+                      reporterName:
+                        type: string
+                      targetType:
+                        type: string
+                        enum:
+                          - USER
+                          - REVIEW
+                          - MESSAGE
+                      targetUserId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      targetReviewId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      targetMessageId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      reasonCode:
+                        type: string
+                      details:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - UNDER_REVIEW
+                          - ACTION_TAKEN
+                          - DISMISSED
+                      resolutionNote:
+                        type:
+                          - string
+                          - "null"
+                      reviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - reporterUserId
+                      - reporterName
+                      - targetType
+                      - targetUserId
+                      - targetReviewId
+                      - targetMessageId
+                      - reasonCode
+                      - details
+                      - status
+                      - resolutionNote
+                      - reviewedAt
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/reviews/{reviewId}/moderate:
+    post:
+      tags:
+        - Admin Moderation
+      summary: Moderate review visibility with mandatory audit reason
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: reviewId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                moderationStatus:
+                  type: string
+                  enum:
+                    - PUBLISHED
+                    - FLAGGED
+                    - HIDDEN
+                    - REMOVED
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - moderationStatus
+                - reason
+      responses:
+        "200":
+          description: Review moderation status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type:
+                          - string
+                          - "null"
+                      customerId:
+                        type: string
+                        format: uuid
+                      customerDisplayName:
+                        type: string
+                      technicianId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      organizationId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      rating:
+                        type: integer
+                        minimum: 1
+                        maximum: 5
+                      title:
+                        type:
+                          - string
+                          - "null"
+                      comment:
+                        type: string
+                      technicianResponse:
+                        type:
+                          - string
+                          - "null"
+                      technicianRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      moderationStatus:
+                        type: string
+                        enum:
+                          - PUBLISHED
+                          - FLAGGED
+                          - HIDDEN
+                          - REMOVED
+                      moderationReason:
+                        type:
+                          - string
+                          - "null"
+                      editableUntil:
+                        type: string
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - bookingId
+                      - bookingCode
+                      - customerId
+                      - customerDisplayName
+                      - technicianId
+                      - organizationId
+                      - rating
+                      - title
+                      - comment
+                      - technicianResponse
+                      - technicianRespondedAt
+                      - moderationStatus
+                      - moderationReason
+                      - editableUntil
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/bookings/{bookingId}/disputes:
+    post:
+      tags:
+        - Disputes
+      summary: Open an independent dispute on a booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: bookingId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum:
+                    - QUALITY
+                    - INCOMPLETE_WORK
+                    - OVERCHARGE
+                    - NO_SHOW
+                    - BEHAVIOR
+                    - WARRANTY
+                    - OTHER
+                title:
+                  type: string
+                  minLength: 5
+                  maxLength: 180
+                description:
+                  type: string
+                  minLength: 15
+                  maxLength: 3000
+              required:
+                - category
+                - title
+                - description
+      responses:
+        "201":
+          description: Dispute created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type: string
+                      bookingStatus:
+                        type: string
+                      openedByUserId:
+                        type: string
+                        format: uuid
+                      openedByName:
+                        type: string
+                      category:
+                        type: string
+                        enum:
+                          - QUALITY
+                          - INCOMPLETE_WORK
+                          - OVERCHARGE
+                          - NO_SHOW
+                          - BEHAVIOR
+                          - WARRANTY
+                          - OTHER
+                      status:
+                        type: string
+                        enum:
+                          - OPENED
+                          - UNDER_REVIEW
+                          - INVESTIGATION
+                          - AWAITING_INFORMATION
+                          - ESCALATED
+                          - RESOLVED
+                          - REJECTED
+                          - CLOSED
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      assignedStaffId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedStaffName:
+                        type:
+                          - string
+                          - "null"
+                      resolutionOutcome:
+                        type:
+                          - string
+                          - "null"
+                        enum:
+                          - UPHELD_FOR_CUSTOMER
+                          - UPHELD_FOR_PROVIDER
+                          - PARTIAL_ADJUSTMENT
+                          - NO_FAULT
+                          - null
+                      resolutionReason:
+                        type:
+                          - string
+                          - "null"
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      escalatedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      evidence:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            uploadedByUserId:
+                              type: string
+                              format: uuid
+                            uploadedByName:
+                              type: string
+                            fileId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            downloadPath:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type:
+                                - string
+                                - "null"
+                            evidenceType:
+                              type: string
+                              enum:
+                                - PHOTO
+                                - DOCUMENT
+                                - STATEMENT
+                            caption:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - uploadedByUserId
+                            - uploadedByName
+                            - fileId
+                            - downloadPath
+                            - originalFilename
+                            - evidenceType
+                            - caption
+                            - createdAt
+                      timeline:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            actorUserId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            actorName:
+                              type: string
+                            actorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            eventType:
+                              type: string
+                            fromStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            toStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            message:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - actorUserId
+                            - actorName
+                            - actorRole
+                            - visibility
+                            - eventType
+                            - fromStatus
+                            - toStatus
+                            - message
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - bookingId
+                      - bookingCode
+                      - bookingStatus
+                      - openedByUserId
+                      - openedByName
+                      - category
+                      - status
+                      - title
+                      - description
+                      - assignedStaffId
+                      - assignedStaffName
+                      - resolutionOutcome
+                      - resolutionReason
+                      - resolvedAt
+                      - escalatedAt
+                      - createdAt
+                      - updatedAt
+                      - evidence
+                      - timeline
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/disputes:
+    get:
+      tags:
+        - Disputes
+      summary: List disputes accessible to the authenticated actor
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Disputes list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      disputes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            bookingId:
+                              type: string
+                              format: uuid
+                            bookingCode:
+                              type: string
+                            bookingStatus:
+                              type: string
+                            openedByUserId:
+                              type: string
+                              format: uuid
+                            openedByName:
+                              type: string
+                            category:
+                              type: string
+                              enum:
+                                - QUALITY
+                                - INCOMPLETE_WORK
+                                - OVERCHARGE
+                                - NO_SHOW
+                                - BEHAVIOR
+                                - WARRANTY
+                                - OTHER
+                            status:
+                              type: string
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                            title:
+                              type: string
+                            description:
+                              type: string
+                            assignedStaffId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            assignedStaffName:
+                              type:
+                                - string
+                                - "null"
+                            resolutionOutcome:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - UPHELD_FOR_CUSTOMER
+                                - UPHELD_FOR_PROVIDER
+                                - PARTIAL_ADJUSTMENT
+                                - NO_FAULT
+                                - null
+                            resolutionReason:
+                              type:
+                                - string
+                                - "null"
+                            resolvedAt:
+                              type:
+                                - string
+                                - "null"
+                            escalatedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                            evidence:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  disputeId:
+                                    type: string
+                                    format: uuid
+                                  uploadedByUserId:
+                                    type: string
+                                    format: uuid
+                                  uploadedByName:
+                                    type: string
+                                  fileId:
+                                    type:
+                                      - string
+                                      - "null"
+                                    format: uuid
+                                  downloadPath:
+                                    type:
+                                      - string
+                                      - "null"
+                                  originalFilename:
+                                    type:
+                                      - string
+                                      - "null"
+                                  evidenceType:
+                                    type: string
+                                    enum:
+                                      - PHOTO
+                                      - DOCUMENT
+                                      - STATEMENT
+                                  caption:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - disputeId
+                                  - uploadedByUserId
+                                  - uploadedByName
+                                  - fileId
+                                  - downloadPath
+                                  - originalFilename
+                                  - evidenceType
+                                  - caption
+                                  - createdAt
+                            timeline:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  disputeId:
+                                    type: string
+                                    format: uuid
+                                  actorUserId:
+                                    type:
+                                      - string
+                                      - "null"
+                                    format: uuid
+                                  actorName:
+                                    type: string
+                                  actorRole:
+                                    type: string
+                                  visibility:
+                                    type: string
+                                    enum:
+                                      - PUBLIC
+                                      - INTERNAL_NOTE
+                                  eventType:
+                                    type: string
+                                  fromStatus:
+                                    type:
+                                      - string
+                                      - "null"
+                                    enum:
+                                      - OPENED
+                                      - UNDER_REVIEW
+                                      - INVESTIGATION
+                                      - AWAITING_INFORMATION
+                                      - ESCALATED
+                                      - RESOLVED
+                                      - REJECTED
+                                      - CLOSED
+                                      - null
+                                  toStatus:
+                                    type:
+                                      - string
+                                      - "null"
+                                    enum:
+                                      - OPENED
+                                      - UNDER_REVIEW
+                                      - INVESTIGATION
+                                      - AWAITING_INFORMATION
+                                      - ESCALATED
+                                      - RESOLVED
+                                      - REJECTED
+                                      - CLOSED
+                                      - null
+                                  message:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - disputeId
+                                  - actorUserId
+                                  - actorName
+                                  - actorRole
+                                  - visibility
+                                  - eventType
+                                  - fromStatus
+                                  - toStatus
+                                  - message
+                                  - createdAt
+                          required:
+                            - id
+                            - code
+                            - bookingId
+                            - bookingCode
+                            - bookingStatus
+                            - openedByUserId
+                            - openedByName
+                            - category
+                            - status
+                            - title
+                            - description
+                            - assignedStaffId
+                            - assignedStaffName
+                            - resolutionOutcome
+                            - resolutionReason
+                            - resolvedAt
+                            - escalatedAt
+                            - createdAt
+                            - updatedAt
+                            - evidence
+                            - timeline
+                    required:
+                      - disputes
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/disputes/{disputeId}:
+    get:
+      tags:
+        - Disputes
+      summary: Get dispute details (internal staff notes stripped from non-staff actors)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: disputeId
+          in: path
+      responses:
+        "200":
+          description: Dispute detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type: string
+                      bookingStatus:
+                        type: string
+                      openedByUserId:
+                        type: string
+                        format: uuid
+                      openedByName:
+                        type: string
+                      category:
+                        type: string
+                        enum:
+                          - QUALITY
+                          - INCOMPLETE_WORK
+                          - OVERCHARGE
+                          - NO_SHOW
+                          - BEHAVIOR
+                          - WARRANTY
+                          - OTHER
+                      status:
+                        type: string
+                        enum:
+                          - OPENED
+                          - UNDER_REVIEW
+                          - INVESTIGATION
+                          - AWAITING_INFORMATION
+                          - ESCALATED
+                          - RESOLVED
+                          - REJECTED
+                          - CLOSED
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      assignedStaffId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedStaffName:
+                        type:
+                          - string
+                          - "null"
+                      resolutionOutcome:
+                        type:
+                          - string
+                          - "null"
+                        enum:
+                          - UPHELD_FOR_CUSTOMER
+                          - UPHELD_FOR_PROVIDER
+                          - PARTIAL_ADJUSTMENT
+                          - NO_FAULT
+                          - null
+                      resolutionReason:
+                        type:
+                          - string
+                          - "null"
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      escalatedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      evidence:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            uploadedByUserId:
+                              type: string
+                              format: uuid
+                            uploadedByName:
+                              type: string
+                            fileId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            downloadPath:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type:
+                                - string
+                                - "null"
+                            evidenceType:
+                              type: string
+                              enum:
+                                - PHOTO
+                                - DOCUMENT
+                                - STATEMENT
+                            caption:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - uploadedByUserId
+                            - uploadedByName
+                            - fileId
+                            - downloadPath
+                            - originalFilename
+                            - evidenceType
+                            - caption
+                            - createdAt
+                      timeline:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            actorUserId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            actorName:
+                              type: string
+                            actorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            eventType:
+                              type: string
+                            fromStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            toStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            message:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - actorUserId
+                            - actorName
+                            - actorRole
+                            - visibility
+                            - eventType
+                            - fromStatus
+                            - toStatus
+                            - message
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - bookingId
+                      - bookingCode
+                      - bookingStatus
+                      - openedByUserId
+                      - openedByName
+                      - category
+                      - status
+                      - title
+                      - description
+                      - assignedStaffId
+                      - assignedStaffName
+                      - resolutionOutcome
+                      - resolutionReason
+                      - resolvedAt
+                      - escalatedAt
+                      - createdAt
+                      - updatedAt
+                      - evidence
+                      - timeline
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/disputes/{disputeId}/evidence:
+    post:
+      tags:
+        - Disputes
+      summary: Attach evidence file or statement to a dispute
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: disputeId
+          in: path
+      responses:
+        "201":
+          description: Dispute evidence recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      disputeId:
+                        type: string
+                        format: uuid
+                      uploadedByUserId:
+                        type: string
+                        format: uuid
+                      uploadedByName:
+                        type: string
+                      fileId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      downloadPath:
+                        type:
+                          - string
+                          - "null"
+                      originalFilename:
+                        type:
+                          - string
+                          - "null"
+                      evidenceType:
+                        type: string
+                        enum:
+                          - PHOTO
+                          - DOCUMENT
+                          - STATEMENT
+                      caption:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - disputeId
+                      - uploadedByUserId
+                      - uploadedByName
+                      - fileId
+                      - downloadPath
+                      - originalFilename
+                      - evidenceType
+                      - caption
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/disputes/{disputeId}/messages:
+    post:
+      tags:
+        - Disputes
+      summary: Post a public message or internal staff note on a dispute
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: disputeId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  minLength: 2
+                  maxLength: 2000
+                visibility:
+                  type: string
+                  enum:
+                    - PUBLIC
+                    - INTERNAL_NOTE
+                  default: PUBLIC
+              required:
+                - message
+      responses:
+        "200":
+          description: Updated dispute with new timeline entry
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type: string
+                      bookingStatus:
+                        type: string
+                      openedByUserId:
+                        type: string
+                        format: uuid
+                      openedByName:
+                        type: string
+                      category:
+                        type: string
+                        enum:
+                          - QUALITY
+                          - INCOMPLETE_WORK
+                          - OVERCHARGE
+                          - NO_SHOW
+                          - BEHAVIOR
+                          - WARRANTY
+                          - OTHER
+                      status:
+                        type: string
+                        enum:
+                          - OPENED
+                          - UNDER_REVIEW
+                          - INVESTIGATION
+                          - AWAITING_INFORMATION
+                          - ESCALATED
+                          - RESOLVED
+                          - REJECTED
+                          - CLOSED
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      assignedStaffId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedStaffName:
+                        type:
+                          - string
+                          - "null"
+                      resolutionOutcome:
+                        type:
+                          - string
+                          - "null"
+                        enum:
+                          - UPHELD_FOR_CUSTOMER
+                          - UPHELD_FOR_PROVIDER
+                          - PARTIAL_ADJUSTMENT
+                          - NO_FAULT
+                          - null
+                      resolutionReason:
+                        type:
+                          - string
+                          - "null"
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      escalatedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      evidence:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            uploadedByUserId:
+                              type: string
+                              format: uuid
+                            uploadedByName:
+                              type: string
+                            fileId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            downloadPath:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type:
+                                - string
+                                - "null"
+                            evidenceType:
+                              type: string
+                              enum:
+                                - PHOTO
+                                - DOCUMENT
+                                - STATEMENT
+                            caption:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - uploadedByUserId
+                            - uploadedByName
+                            - fileId
+                            - downloadPath
+                            - originalFilename
+                            - evidenceType
+                            - caption
+                            - createdAt
+                      timeline:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            actorUserId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            actorName:
+                              type: string
+                            actorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            eventType:
+                              type: string
+                            fromStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            toStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            message:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - actorUserId
+                            - actorName
+                            - actorRole
+                            - visibility
+                            - eventType
+                            - fromStatus
+                            - toStatus
+                            - message
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - bookingId
+                      - bookingCode
+                      - bookingStatus
+                      - openedByUserId
+                      - openedByName
+                      - category
+                      - status
+                      - title
+                      - description
+                      - assignedStaffId
+                      - assignedStaffName
+                      - resolutionOutcome
+                      - resolutionReason
+                      - resolvedAt
+                      - escalatedAt
+                      - createdAt
+                      - updatedAt
+                      - evidence
+                      - timeline
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/disputes:
+    get:
+      tags:
+        - Admin Moderation
+      summary: List all platform disputes for staff resolution desk
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All disputes list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      disputes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            bookingId:
+                              type: string
+                              format: uuid
+                            bookingCode:
+                              type: string
+                            bookingStatus:
+                              type: string
+                            openedByUserId:
+                              type: string
+                              format: uuid
+                            openedByName:
+                              type: string
+                            category:
+                              type: string
+                              enum:
+                                - QUALITY
+                                - INCOMPLETE_WORK
+                                - OVERCHARGE
+                                - NO_SHOW
+                                - BEHAVIOR
+                                - WARRANTY
+                                - OTHER
+                            status:
+                              type: string
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                            title:
+                              type: string
+                            description:
+                              type: string
+                            assignedStaffId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            assignedStaffName:
+                              type:
+                                - string
+                                - "null"
+                            resolutionOutcome:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - UPHELD_FOR_CUSTOMER
+                                - UPHELD_FOR_PROVIDER
+                                - PARTIAL_ADJUSTMENT
+                                - NO_FAULT
+                                - null
+                            resolutionReason:
+                              type:
+                                - string
+                                - "null"
+                            resolvedAt:
+                              type:
+                                - string
+                                - "null"
+                            escalatedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                            evidence:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  disputeId:
+                                    type: string
+                                    format: uuid
+                                  uploadedByUserId:
+                                    type: string
+                                    format: uuid
+                                  uploadedByName:
+                                    type: string
+                                  fileId:
+                                    type:
+                                      - string
+                                      - "null"
+                                    format: uuid
+                                  downloadPath:
+                                    type:
+                                      - string
+                                      - "null"
+                                  originalFilename:
+                                    type:
+                                      - string
+                                      - "null"
+                                  evidenceType:
+                                    type: string
+                                    enum:
+                                      - PHOTO
+                                      - DOCUMENT
+                                      - STATEMENT
+                                  caption:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - disputeId
+                                  - uploadedByUserId
+                                  - uploadedByName
+                                  - fileId
+                                  - downloadPath
+                                  - originalFilename
+                                  - evidenceType
+                                  - caption
+                                  - createdAt
+                            timeline:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  disputeId:
+                                    type: string
+                                    format: uuid
+                                  actorUserId:
+                                    type:
+                                      - string
+                                      - "null"
+                                    format: uuid
+                                  actorName:
+                                    type: string
+                                  actorRole:
+                                    type: string
+                                  visibility:
+                                    type: string
+                                    enum:
+                                      - PUBLIC
+                                      - INTERNAL_NOTE
+                                  eventType:
+                                    type: string
+                                  fromStatus:
+                                    type:
+                                      - string
+                                      - "null"
+                                    enum:
+                                      - OPENED
+                                      - UNDER_REVIEW
+                                      - INVESTIGATION
+                                      - AWAITING_INFORMATION
+                                      - ESCALATED
+                                      - RESOLVED
+                                      - REJECTED
+                                      - CLOSED
+                                      - null
+                                  toStatus:
+                                    type:
+                                      - string
+                                      - "null"
+                                    enum:
+                                      - OPENED
+                                      - UNDER_REVIEW
+                                      - INVESTIGATION
+                                      - AWAITING_INFORMATION
+                                      - ESCALATED
+                                      - RESOLVED
+                                      - REJECTED
+                                      - CLOSED
+                                      - null
+                                  message:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - disputeId
+                                  - actorUserId
+                                  - actorName
+                                  - actorRole
+                                  - visibility
+                                  - eventType
+                                  - fromStatus
+                                  - toStatus
+                                  - message
+                                  - createdAt
+                          required:
+                            - id
+                            - code
+                            - bookingId
+                            - bookingCode
+                            - bookingStatus
+                            - openedByUserId
+                            - openedByName
+                            - category
+                            - status
+                            - title
+                            - description
+                            - assignedStaffId
+                            - assignedStaffName
+                            - resolutionOutcome
+                            - resolutionReason
+                            - resolvedAt
+                            - escalatedAt
+                            - createdAt
+                            - updatedAt
+                            - evidence
+                            - timeline
+                    required:
+                      - disputes
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/disputes/{disputeId}/transition:
+    post:
+      tags:
+        - Admin Moderation
+      summary: Assign, escalate, or transition dispute status independently of booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: disputeId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - OPENED
+                    - UNDER_REVIEW
+                    - INVESTIGATION
+                    - AWAITING_INFORMATION
+                    - ESCALATED
+                    - RESOLVED
+                    - REJECTED
+                    - CLOSED
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 1000
+                resolutionOutcome:
+                  type: string
+                  enum:
+                    - UPHELD_FOR_CUSTOMER
+                    - UPHELD_FOR_PROVIDER
+                    - PARTIAL_ADJUSTMENT
+                    - NO_FAULT
+                assignStaffId:
+                  type: string
+                  format: uuid
+              required:
+                - status
+                - reason
+      responses:
+        "200":
+          description: Dispute transitioned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      bookingId:
+                        type: string
+                        format: uuid
+                      bookingCode:
+                        type: string
+                      bookingStatus:
+                        type: string
+                      openedByUserId:
+                        type: string
+                        format: uuid
+                      openedByName:
+                        type: string
+                      category:
+                        type: string
+                        enum:
+                          - QUALITY
+                          - INCOMPLETE_WORK
+                          - OVERCHARGE
+                          - NO_SHOW
+                          - BEHAVIOR
+                          - WARRANTY
+                          - OTHER
+                      status:
+                        type: string
+                        enum:
+                          - OPENED
+                          - UNDER_REVIEW
+                          - INVESTIGATION
+                          - AWAITING_INFORMATION
+                          - ESCALATED
+                          - RESOLVED
+                          - REJECTED
+                          - CLOSED
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      assignedStaffId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedStaffName:
+                        type:
+                          - string
+                          - "null"
+                      resolutionOutcome:
+                        type:
+                          - string
+                          - "null"
+                        enum:
+                          - UPHELD_FOR_CUSTOMER
+                          - UPHELD_FOR_PROVIDER
+                          - PARTIAL_ADJUSTMENT
+                          - NO_FAULT
+                          - null
+                      resolutionReason:
+                        type:
+                          - string
+                          - "null"
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      escalatedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      evidence:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            uploadedByUserId:
+                              type: string
+                              format: uuid
+                            uploadedByName:
+                              type: string
+                            fileId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            downloadPath:
+                              type:
+                                - string
+                                - "null"
+                            originalFilename:
+                              type:
+                                - string
+                                - "null"
+                            evidenceType:
+                              type: string
+                              enum:
+                                - PHOTO
+                                - DOCUMENT
+                                - STATEMENT
+                            caption:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - uploadedByUserId
+                            - uploadedByName
+                            - fileId
+                            - downloadPath
+                            - originalFilename
+                            - evidenceType
+                            - caption
+                            - createdAt
+                      timeline:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            disputeId:
+                              type: string
+                              format: uuid
+                            actorUserId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            actorName:
+                              type: string
+                            actorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            eventType:
+                              type: string
+                            fromStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            toStatus:
+                              type:
+                                - string
+                                - "null"
+                              enum:
+                                - OPENED
+                                - UNDER_REVIEW
+                                - INVESTIGATION
+                                - AWAITING_INFORMATION
+                                - ESCALATED
+                                - RESOLVED
+                                - REJECTED
+                                - CLOSED
+                                - null
+                            message:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - disputeId
+                            - actorUserId
+                            - actorName
+                            - actorRole
+                            - visibility
+                            - eventType
+                            - fromStatus
+                            - toStatus
+                            - message
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - bookingId
+                      - bookingCode
+                      - bookingStatus
+                      - openedByUserId
+                      - openedByName
+                      - category
+                      - status
+                      - title
+                      - description
+                      - assignedStaffId
+                      - assignedStaffName
+                      - resolutionOutcome
+                      - resolutionReason
+                      - resolvedAt
+                      - escalatedAt
+                      - createdAt
+                      - updatedAt
+                      - evidence
+                      - timeline
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/support/tickets:
+    post:
+      tags:
+        - Support
+      summary: Create a customer/provider/technician support ticket
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum:
+                    - BOOKING
+                    - WARRANTY
+                    - QUOTATION
+                    - ACCOUNT
+                    - PAYMENT
+                    - DISPUTE
+                    - OTHER
+                  default: BOOKING
+                priority:
+                  type: string
+                  enum:
+                    - LOW
+                    - MEDIUM
+                    - HIGH
+                    - URGENT
+                  default: MEDIUM
+                subject:
+                  type: string
+                  minLength: 5
+                  maxLength: 200
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 3000
+                linkedBookingId:
+                  type: string
+                  format: uuid
+                linkedRepairRequestId:
+                  type: string
+                  format: uuid
+                linkedDisputeId:
+                  type: string
+                  format: uuid
+              required:
+                - subject
+                - description
+      responses:
+        "201":
+          description: Support ticket created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      requesterUserId:
+                        type: string
+                        format: uuid
+                      requesterName:
+                        type: string
+                      assignedAgentId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedAgentName:
+                        type:
+                          - string
+                          - "null"
+                      category:
+                        type: string
+                        enum:
+                          - BOOKING
+                          - WARRANTY
+                          - QUOTATION
+                          - ACCOUNT
+                          - PAYMENT
+                          - DISPUTE
+                          - OTHER
+                      priority:
+                        type: string
+                        enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                          - URGENT
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - IN_PROGRESS
+                          - AWAITING_CUSTOMER
+                          - ESCALATED
+                          - RESOLVED
+                          - CLOSED
+                      subject:
+                        type: string
+                      linkedBookingId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedBookingCode:
+                        type:
+                          - string
+                          - "null"
+                      linkedRepairRequestId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedDisputeId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      firstResponseDueAt:
+                        type: string
+                      firstRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      resolutionDueAt:
+                        type: string
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      slaBreached:
+                        type: boolean
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            ticketId:
+                              type: string
+                              format: uuid
+                            authorUserId:
+                              type: string
+                              format: uuid
+                            authorName:
+                              type: string
+                            authorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            body:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - ticketId
+                            - authorUserId
+                            - authorName
+                            - authorRole
+                            - visibility
+                            - body
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - requesterUserId
+                      - requesterName
+                      - assignedAgentId
+                      - assignedAgentName
+                      - category
+                      - priority
+                      - status
+                      - subject
+                      - linkedBookingId
+                      - linkedBookingCode
+                      - linkedRepairRequestId
+                      - linkedDisputeId
+                      - firstResponseDueAt
+                      - firstRespondedAt
+                      - resolutionDueAt
+                      - resolvedAt
+                      - slaBreached
+                      - createdAt
+                      - updatedAt
+                      - messages
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    get:
+      tags:
+        - Support
+      summary: List support tickets for authenticated actor (or all for support staff)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Support tickets list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      tickets:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            requesterUserId:
+                              type: string
+                              format: uuid
+                            requesterName:
+                              type: string
+                            assignedAgentId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            assignedAgentName:
+                              type:
+                                - string
+                                - "null"
+                            category:
+                              type: string
+                              enum:
+                                - BOOKING
+                                - WARRANTY
+                                - QUOTATION
+                                - ACCOUNT
+                                - PAYMENT
+                                - DISPUTE
+                                - OTHER
+                            priority:
+                              type: string
+                              enum:
+                                - LOW
+                                - MEDIUM
+                                - HIGH
+                                - URGENT
+                            status:
+                              type: string
+                              enum:
+                                - OPEN
+                                - IN_PROGRESS
+                                - AWAITING_CUSTOMER
+                                - ESCALATED
+                                - RESOLVED
+                                - CLOSED
+                            subject:
+                              type: string
+                            linkedBookingId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            linkedBookingCode:
+                              type:
+                                - string
+                                - "null"
+                            linkedRepairRequestId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            linkedDisputeId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            firstResponseDueAt:
+                              type: string
+                            firstRespondedAt:
+                              type:
+                                - string
+                                - "null"
+                            resolutionDueAt:
+                              type: string
+                            resolvedAt:
+                              type:
+                                - string
+                                - "null"
+                            slaBreached:
+                              type: boolean
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                            messages:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  ticketId:
+                                    type: string
+                                    format: uuid
+                                  authorUserId:
+                                    type: string
+                                    format: uuid
+                                  authorName:
+                                    type: string
+                                  authorRole:
+                                    type: string
+                                  visibility:
+                                    type: string
+                                    enum:
+                                      - PUBLIC
+                                      - INTERNAL_NOTE
+                                  body:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - ticketId
+                                  - authorUserId
+                                  - authorName
+                                  - authorRole
+                                  - visibility
+                                  - body
+                                  - createdAt
+                          required:
+                            - id
+                            - code
+                            - requesterUserId
+                            - requesterName
+                            - assignedAgentId
+                            - assignedAgentName
+                            - category
+                            - priority
+                            - status
+                            - subject
+                            - linkedBookingId
+                            - linkedBookingCode
+                            - linkedRepairRequestId
+                            - linkedDisputeId
+                            - firstResponseDueAt
+                            - firstRespondedAt
+                            - resolutionDueAt
+                            - resolvedAt
+                            - slaBreached
+                            - createdAt
+                            - updatedAt
+                            - messages
+                    required:
+                      - tickets
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/support/tickets/{ticketId}:
+    get:
+      tags:
+        - Support
+      summary: Get support ticket detail (internal notes stripped for non-staff)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: ticketId
+          in: path
+      responses:
+        "200":
+          description: Support ticket detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      requesterUserId:
+                        type: string
+                        format: uuid
+                      requesterName:
+                        type: string
+                      assignedAgentId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedAgentName:
+                        type:
+                          - string
+                          - "null"
+                      category:
+                        type: string
+                        enum:
+                          - BOOKING
+                          - WARRANTY
+                          - QUOTATION
+                          - ACCOUNT
+                          - PAYMENT
+                          - DISPUTE
+                          - OTHER
+                      priority:
+                        type: string
+                        enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                          - URGENT
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - IN_PROGRESS
+                          - AWAITING_CUSTOMER
+                          - ESCALATED
+                          - RESOLVED
+                          - CLOSED
+                      subject:
+                        type: string
+                      linkedBookingId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedBookingCode:
+                        type:
+                          - string
+                          - "null"
+                      linkedRepairRequestId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedDisputeId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      firstResponseDueAt:
+                        type: string
+                      firstRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      resolutionDueAt:
+                        type: string
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      slaBreached:
+                        type: boolean
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            ticketId:
+                              type: string
+                              format: uuid
+                            authorUserId:
+                              type: string
+                              format: uuid
+                            authorName:
+                              type: string
+                            authorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            body:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - ticketId
+                            - authorUserId
+                            - authorName
+                            - authorRole
+                            - visibility
+                            - body
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - requesterUserId
+                      - requesterName
+                      - assignedAgentId
+                      - assignedAgentName
+                      - category
+                      - priority
+                      - status
+                      - subject
+                      - linkedBookingId
+                      - linkedBookingCode
+                      - linkedRepairRequestId
+                      - linkedDisputeId
+                      - firstResponseDueAt
+                      - firstRespondedAt
+                      - resolutionDueAt
+                      - resolvedAt
+                      - slaBreached
+                      - createdAt
+                      - updatedAt
+                      - messages
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/support/tickets/{ticketId}/messages:
+    post:
+      tags:
+        - Support
+      summary: Add public reply or internal staff note to a support ticket
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: ticketId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  minLength: 2
+                  maxLength: 2000
+                visibility:
+                  type: string
+                  enum:
+                    - PUBLIC
+                    - INTERNAL_NOTE
+                  default: PUBLIC
+              required:
+                - body
+      responses:
+        "200":
+          description: Support ticket updated with message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      requesterUserId:
+                        type: string
+                        format: uuid
+                      requesterName:
+                        type: string
+                      assignedAgentId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedAgentName:
+                        type:
+                          - string
+                          - "null"
+                      category:
+                        type: string
+                        enum:
+                          - BOOKING
+                          - WARRANTY
+                          - QUOTATION
+                          - ACCOUNT
+                          - PAYMENT
+                          - DISPUTE
+                          - OTHER
+                      priority:
+                        type: string
+                        enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                          - URGENT
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - IN_PROGRESS
+                          - AWAITING_CUSTOMER
+                          - ESCALATED
+                          - RESOLVED
+                          - CLOSED
+                      subject:
+                        type: string
+                      linkedBookingId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedBookingCode:
+                        type:
+                          - string
+                          - "null"
+                      linkedRepairRequestId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedDisputeId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      firstResponseDueAt:
+                        type: string
+                      firstRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      resolutionDueAt:
+                        type: string
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      slaBreached:
+                        type: boolean
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            ticketId:
+                              type: string
+                              format: uuid
+                            authorUserId:
+                              type: string
+                              format: uuid
+                            authorName:
+                              type: string
+                            authorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            body:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - ticketId
+                            - authorUserId
+                            - authorName
+                            - authorRole
+                            - visibility
+                            - body
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - requesterUserId
+                      - requesterName
+                      - assignedAgentId
+                      - assignedAgentName
+                      - category
+                      - priority
+                      - status
+                      - subject
+                      - linkedBookingId
+                      - linkedBookingCode
+                      - linkedRepairRequestId
+                      - linkedDisputeId
+                      - firstResponseDueAt
+                      - firstRespondedAt
+                      - resolutionDueAt
+                      - resolvedAt
+                      - slaBreached
+                      - createdAt
+                      - updatedAt
+                      - messages
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/support/tickets:
+    get:
+      tags:
+        - Admin Moderation
+      summary: List all support tickets with SLA metrics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Admin support tickets queue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      tickets:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            requesterUserId:
+                              type: string
+                              format: uuid
+                            requesterName:
+                              type: string
+                            assignedAgentId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            assignedAgentName:
+                              type:
+                                - string
+                                - "null"
+                            category:
+                              type: string
+                              enum:
+                                - BOOKING
+                                - WARRANTY
+                                - QUOTATION
+                                - ACCOUNT
+                                - PAYMENT
+                                - DISPUTE
+                                - OTHER
+                            priority:
+                              type: string
+                              enum:
+                                - LOW
+                                - MEDIUM
+                                - HIGH
+                                - URGENT
+                            status:
+                              type: string
+                              enum:
+                                - OPEN
+                                - IN_PROGRESS
+                                - AWAITING_CUSTOMER
+                                - ESCALATED
+                                - RESOLVED
+                                - CLOSED
+                            subject:
+                              type: string
+                            linkedBookingId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            linkedBookingCode:
+                              type:
+                                - string
+                                - "null"
+                            linkedRepairRequestId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            linkedDisputeId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            firstResponseDueAt:
+                              type: string
+                            firstRespondedAt:
+                              type:
+                                - string
+                                - "null"
+                            resolutionDueAt:
+                              type: string
+                            resolvedAt:
+                              type:
+                                - string
+                                - "null"
+                            slaBreached:
+                              type: boolean
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                            messages:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  ticketId:
+                                    type: string
+                                    format: uuid
+                                  authorUserId:
+                                    type: string
+                                    format: uuid
+                                  authorName:
+                                    type: string
+                                  authorRole:
+                                    type: string
+                                  visibility:
+                                    type: string
+                                    enum:
+                                      - PUBLIC
+                                      - INTERNAL_NOTE
+                                  body:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - ticketId
+                                  - authorUserId
+                                  - authorName
+                                  - authorRole
+                                  - visibility
+                                  - body
+                                  - createdAt
+                          required:
+                            - id
+                            - code
+                            - requesterUserId
+                            - requesterName
+                            - assignedAgentId
+                            - assignedAgentName
+                            - category
+                            - priority
+                            - status
+                            - subject
+                            - linkedBookingId
+                            - linkedBookingCode
+                            - linkedRepairRequestId
+                            - linkedDisputeId
+                            - firstResponseDueAt
+                            - firstRespondedAt
+                            - resolutionDueAt
+                            - resolvedAt
+                            - slaBreached
+                            - createdAt
+                            - updatedAt
+                            - messages
+                    required:
+                      - tickets
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/support/tickets/{ticketId}:
+    patch:
+      tags:
+        - Admin Moderation
+      summary: Assign agent, escalate, or update status/priority on a support ticket
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: ticketId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - OPEN
+                    - IN_PROGRESS
+                    - AWAITING_CUSTOMER
+                    - ESCALATED
+                    - RESOLVED
+                    - CLOSED
+                priority:
+                  type: string
+                  enum:
+                    - LOW
+                    - MEDIUM
+                    - HIGH
+                    - URGENT
+                assignAgentId:
+                  type:
+                    - string
+                    - "null"
+                  format: uuid
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - reason
+      responses:
+        "200":
+          description: Updated support ticket
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      requesterUserId:
+                        type: string
+                        format: uuid
+                      requesterName:
+                        type: string
+                      assignedAgentId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      assignedAgentName:
+                        type:
+                          - string
+                          - "null"
+                      category:
+                        type: string
+                        enum:
+                          - BOOKING
+                          - WARRANTY
+                          - QUOTATION
+                          - ACCOUNT
+                          - PAYMENT
+                          - DISPUTE
+                          - OTHER
+                      priority:
+                        type: string
+                        enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                          - URGENT
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - IN_PROGRESS
+                          - AWAITING_CUSTOMER
+                          - ESCALATED
+                          - RESOLVED
+                          - CLOSED
+                      subject:
+                        type: string
+                      linkedBookingId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedBookingCode:
+                        type:
+                          - string
+                          - "null"
+                      linkedRepairRequestId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      linkedDisputeId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      firstResponseDueAt:
+                        type: string
+                      firstRespondedAt:
+                        type:
+                          - string
+                          - "null"
+                      resolutionDueAt:
+                        type: string
+                      resolvedAt:
+                        type:
+                          - string
+                          - "null"
+                      slaBreached:
+                        type: boolean
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            ticketId:
+                              type: string
+                              format: uuid
+                            authorUserId:
+                              type: string
+                              format: uuid
+                            authorName:
+                              type: string
+                            authorRole:
+                              type: string
+                            visibility:
+                              type: string
+                              enum:
+                                - PUBLIC
+                                - INTERNAL_NOTE
+                            body:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - ticketId
+                            - authorUserId
+                            - authorName
+                            - authorRole
+                            - visibility
+                            - body
+                            - createdAt
+                    required:
+                      - id
+                      - code
+                      - requesterUserId
+                      - requesterName
+                      - assignedAgentId
+                      - assignedAgentName
+                      - category
+                      - priority
+                      - status
+                      - subject
+                      - linkedBookingId
+                      - linkedBookingCode
+                      - linkedRepairRequestId
+                      - linkedDisputeId
+                      - firstResponseDueAt
+                      - firstRespondedAt
+                      - resolutionDueAt
+                      - resolvedAt
+                      - slaBreached
+                      - createdAt
+                      - updatedAt
+                      - messages
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/{userId}/report:
+    post:
+      tags:
+        - Trust & Safety
+      summary: Report a user for trust & safety review
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reasonCode:
+                  type: string
+                  enum:
+                    - ABUSE
+                    - HARASSMENT
+                    - SPAM
+                    - FAKE_REVIEW
+                    - FRAUD_SUSPECTED
+                    - OTHER
+                  default: OTHER
+                details:
+                  type: string
+                  minLength: 10
+                  maxLength: 1500
+              required:
+                - details
+      responses:
+        "201":
+          description: User report recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      reporterUserId:
+                        type: string
+                        format: uuid
+                      reporterName:
+                        type: string
+                      targetType:
+                        type: string
+                        enum:
+                          - USER
+                          - REVIEW
+                          - MESSAGE
+                      targetUserId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      targetReviewId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      targetMessageId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      reasonCode:
+                        type: string
+                      details:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - UNDER_REVIEW
+                          - ACTION_TAKEN
+                          - DISMISSED
+                      resolutionNote:
+                        type:
+                          - string
+                          - "null"
+                      reviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - reporterUserId
+                      - reporterName
+                      - targetType
+                      - targetUserId
+                      - targetReviewId
+                      - targetMessageId
+                      - reasonCode
+                      - details
+                      - status
+                      - resolutionNote
+                      - reviewedAt
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/{userId}/block:
+    post:
+      tags:
+        - Trust & Safety
+      summary: Block a counterparty user
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+      responses:
+        "201":
+          description: User blocked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      blockerUserId:
+                        type: string
+                        format: uuid
+                      blockedUserId:
+                        type: string
+                        format: uuid
+                      blockedUserName:
+                        type: string
+                      reason:
+                        type:
+                          - string
+                          - "null"
+                      isActive:
+                        type: boolean
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - blockerUserId
+                      - blockedUserId
+                      - blockedUserName
+                      - reason
+                      - isActive
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    delete:
+      tags:
+        - Trust & Safety
+      summary: Remove active user block
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      responses:
+        "200":
+          description: User unblocked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/me/blocks:
+    get:
+      tags:
+        - Trust & Safety
+      summary: List active user blocks
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active blocks list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      blocks:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            blockerUserId:
+                              type: string
+                              format: uuid
+                            blockedUserId:
+                              type: string
+                              format: uuid
+                            blockedUserName:
+                              type: string
+                            reason:
+                              type:
+                                - string
+                                - "null"
+                            isActive:
+                              type: boolean
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - blockerUserId
+                            - blockedUserId
+                            - blockedUserName
+                            - reason
+                            - isActive
+                            - createdAt
+                    required:
+                      - blocks
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/reports:
+    get:
+      tags:
+        - Admin Moderation
+      summary: List user, review, and message reports
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Reports queue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      reports:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            reporterUserId:
+                              type: string
+                              format: uuid
+                            reporterName:
+                              type: string
+                            targetType:
+                              type: string
+                              enum:
+                                - USER
+                                - REVIEW
+                                - MESSAGE
+                            targetUserId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            targetReviewId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            targetMessageId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            reasonCode:
+                              type: string
+                            details:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                                - OPEN
+                                - UNDER_REVIEW
+                                - ACTION_TAKEN
+                                - DISMISSED
+                            resolutionNote:
+                              type:
+                                - string
+                                - "null"
+                            reviewedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - reporterUserId
+                            - reporterName
+                            - targetType
+                            - targetUserId
+                            - targetReviewId
+                            - targetMessageId
+                            - reasonCode
+                            - details
+                            - status
+                            - resolutionNote
+                            - reviewedAt
+                            - createdAt
+                    required:
+                      - reports
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/reports/{reportId}/decision:
+    post:
+      tags:
+        - Admin Moderation
+      summary: Resolve or dismiss a trust & safety report
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: reportId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - UNDER_REVIEW
+                    - ACTION_TAKEN
+                    - DISMISSED
+                resolutionNote:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                hideTargetReview:
+                  type: boolean
+              required:
+                - status
+                - resolutionNote
+      responses:
+        "200":
+          description: Updated report decision
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      reporterUserId:
+                        type: string
+                        format: uuid
+                      reporterName:
+                        type: string
+                      targetType:
+                        type: string
+                        enum:
+                          - USER
+                          - REVIEW
+                          - MESSAGE
+                      targetUserId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      targetReviewId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      targetMessageId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      reasonCode:
+                        type: string
+                      details:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - UNDER_REVIEW
+                          - ACTION_TAKEN
+                          - DISMISSED
+                      resolutionNote:
+                        type:
+                          - string
+                          - "null"
+                      reviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - reporterUserId
+                      - reporterName
+                      - targetType
+                      - targetUserId
+                      - targetReviewId
+                      - targetMessageId
+                      - reasonCode
+                      - details
+                      - status
+                      - resolutionNote
+                      - reviewedAt
+                      - createdAt
                   meta:
                     type: object
                     properties:

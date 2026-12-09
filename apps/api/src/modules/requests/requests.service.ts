@@ -22,6 +22,7 @@ import type { CatalogueFacade } from '../catalogue/catalogue.facade.js';
 import type { CustomersFacade } from '../customers/customers.facade.js';
 import type { SchedulingFacade } from '../scheduling/scheduling.facade.js';
 import type { TechniciansFacade } from '../technicians/technicians.facade.js';
+import type { TrustFacade } from '../trust/trust.facade.js';
 import { evaluateMatchingCandidates } from './matching.engine.js';
 import { RequestsRepository, generateRequestCode } from './requests.repository.js';
 
@@ -40,6 +41,7 @@ export interface RequestsServiceDeps {
   catalogueFacade: CatalogueFacade;
   schedulingFacade: SchedulingFacade;
   techniciansFacade: TechniciansFacade;
+  trustFacade?: TrustFacade;
   fileStorageService: FileStorageService;
 }
 
@@ -261,18 +263,24 @@ export class RequestsService {
       throw new NotFoundError('Active service definition no longer exists');
     }
 
-    const rawPool = await this.deps.repo.loadCandidateEvaluationPool(existing.serviceId);
+    const [rawPool, blockedUserIds] = await Promise.all([
+      this.deps.repo.loadCandidateEvaluationPool(existing.serviceId),
+      this.deps.trustFacade
+        ? this.deps.trustFacade.listBlockedCounterpartyUserIds(existing.customerId)
+        : Promise.resolve(new Set<string>()),
+    ]);
     const enrichedPool = await Promise.all(
       rawPool.map(async (c) => {
+        const isBlocked = blockedUserIds.has(c.userId);
         const isScheduleAvailable =
-          c.kycStatus === 'APPROVED' && c.isAvailableForDispatch
+          !isBlocked && c.kycStatus === 'APPROVED' && c.isAvailableForDispatch
             ? await this.deps.schedulingFacade.isTechnicianAvailableForInterval({
                 technicianId: c.technicianId,
                 startAtUtc: existing.preferredStartAt,
                 endAtUtc: existing.preferredEndAt,
               })
             : false;
-        return { ...c, isScheduleAvailable };
+        return { ...c, isBlocked, isScheduleAvailable };
       }),
     );
 

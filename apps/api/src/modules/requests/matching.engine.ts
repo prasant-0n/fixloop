@@ -1,6 +1,7 @@
 export type MatchingExcludedReason =
   | 'INACTIVE_ACCOUNT'
   | 'NOT_KYC_APPROVED'
+  | 'BLOCKED_COUNTERPARTY'
   | 'SKILL_MISMATCH'
   | 'PIN_MISMATCH'
   | 'CAPACITY_REACHED'
@@ -12,6 +13,7 @@ export interface CandidateEvaluationInput {
   accountStatus: string;
   kycStatus: string;
   isAvailableForDispatch: boolean;
+  isBlocked?: boolean;
   skillKeys: ReadonlyArray<string>;
   servicePincodes: ReadonlyArray<string>;
   primaryCity: string;
@@ -67,6 +69,18 @@ export function evaluateMatchingCandidates(params: {
         matchTier: 0,
         rankPosition: null,
         excludedReason: 'NOT_KYC_APPROVED',
+      });
+      continue;
+    }
+
+    if (c.isBlocked) {
+      excluded.push({
+        technicianId: c.technicianId,
+        organizationId: c.organizationId,
+        status: 'EXCLUDED',
+        matchTier: 0,
+        rankPosition: null,
+        excludedReason: 'BLOCKED_COUNTERPARTY',
       });
       continue;
     }

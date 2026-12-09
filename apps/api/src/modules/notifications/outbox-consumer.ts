@@ -183,6 +183,89 @@ export class OutboxConsumerService {
       };
     }
 
+    if (event.eventName === 'DisputeOpened' || event.eventName === 'DisputeResolved') {
+      const bookingId = typeof p['bookingId'] === 'string' ? p['bookingId'] : null;
+      const disputeCode = typeof p['disputeCode'] === 'string' ? p['disputeCode'] : 'Dispute';
+      if (!bookingId) return null;
+
+      const [bkg] = await this.db
+        .select({
+          customerId: bookings.customerId,
+          assignedTechnicianId: bookings.assignedTechnicianId,
+        })
+        .from(bookings)
+        .where(eq(bookings.id, bookingId))
+        .limit(1);
+      if (!bkg) return null;
+
+      const recipients = new Set<string>([bkg.customerId]);
+      if (bkg.assignedTechnicianId) {
+        const [tech] = await this.db
+          .select({ userId: technicianProfiles.userId })
+          .from(technicianProfiles)
+          .where(eq(technicianProfiles.id, bkg.assignedTechnicianId))
+          .limit(1);
+        if (tech) recipients.add(tech.userId);
+      }
+
+      return {
+        recipientUserIds: Array.from(recipients),
+        category: 'DISPUTES',
+        title:
+          event.eventName === 'DisputeOpened'
+            ? `Dispute ${disputeCode} opened`
+            : `Dispute ${disputeCode} updated to ${String(p['status'] ?? 'RESOLVED')}`,
+        body:
+          event.eventName === 'DisputeOpened'
+            ? 'An independent dispute case has been opened on this booking.'
+            : 'Moderation staff recorded a formal resolution on your dispute.',
+        actionPath: `/customer/bookings/${bookingId}`,
+      };
+    }
+
+    if (event.eventName === 'SupportTicketUpdated') {
+      const requesterId = typeof p['requesterUserId'] === 'string' ? p['requesterUserId'] : null;
+      const ticketCode = typeof p['ticketCode'] === 'string' ? p['ticketCode'] : 'Ticket';
+      if (!requesterId) return null;
+      return {
+        recipientUserIds: [requesterId],
+        category: 'SUPPORT',
+        title: `Support ticket ${ticketCode}: ${String(p['status'] ?? 'UPDATED')}`,
+        body: 'There is an update on your FixLoop support request.',
+        actionPath: '/customer/support',
+      };
+    }
+
+    if (event.eventName === 'ReviewSubmitted') {
+      const techId = typeof p['technicianId'] === 'string' ? p['technicianId'] : null;
+      if (!techId) return null;
+      const [tech] = await this.db
+        .select({ userId: technicianProfiles.userId, code: technicianProfiles.code })
+        .from(technicianProfiles)
+        .where(eq(technicianProfiles.id, techId))
+        .limit(1);
+      if (!tech) return null;
+      return {
+        recipientUserIds: [tech.userId],
+        category: 'BOOKINGS',
+        title: 'New customer review received',
+        body: `A customer left a ${String(p['rating'] ?? 5)}-star rating on completed booking.`,
+        actionPath: `/technicians/${tech.code}`,
+      };
+    }
+
+    if (event.eventName === 'ReviewModerated') {
+      const customerId = typeof p['customerId'] === 'string' ? p['customerId'] : null;
+      if (!customerId) return null;
+      return {
+        recipientUserIds: [customerId],
+        category: 'SYSTEM',
+        title: 'Review moderation decision recorded',
+        body: `Review visibility status is now ${String(p['moderationStatus'] ?? 'UPDATED')}.`,
+        actionPath: null,
+      };
+    }
+
     if (event.eventName === 'AccountDeletionRequested' && event.actorId) {
       return {
         recipientUserIds: [event.actorId],

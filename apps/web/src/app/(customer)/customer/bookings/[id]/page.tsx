@@ -3,8 +3,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import type { BookingDto } from '@fixloop/contracts';
-import { ArrowLeft, CalendarClock, Download, FileImage, Shield } from 'lucide-react';
+import type { BookingDto, DisputeCategory, DisputeDto, ReviewDto } from '@fixloop/contracts';
+import {
+  ArrowLeft,
+  CalendarClock,
+  Download,
+  FileImage,
+  Shield,
+  ShieldAlert,
+  Star,
+} from 'lucide-react';
 import {
   Alert,
   Button,
@@ -14,6 +22,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  Input,
   Label,
   MoneyDisplay,
   Select,
@@ -69,12 +78,35 @@ export default function CustomerBookingDetailPage() {
   const [cancelNotes, setCancelNotes] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
+  const [review, setReview] = useState<ReviewDto | null>(null);
+  const [rating, setRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const [bookingDisputes, setBookingDisputes] = useState<DisputeDto[]>([]);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [disputeCategory, setDisputeCategory] = useState<DisputeCategory>('QUALITY');
+  const [disputeTitle, setDisputeTitle] = useState('');
+  const [disputeDescription, setDisputeDescription] = useState('');
+  const [submittingDispute, setSubmittingDispute] = useState(false);
+
   const loadBooking = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const dto = await apiRequest<BookingDto>(`/bookings/${bookingId}`);
       setBooking(dto);
+      const [disputesRes, reviewRes] = await Promise.all([
+        apiRequest<{ disputes: DisputeDto[] }>(`/disputes?bookingId=${bookingId}`).catch(() => ({
+          disputes: [],
+        })),
+        dto.status === 'COMPLETED'
+          ? apiRequest<ReviewDto>(`/bookings/${bookingId}/review`).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setBookingDisputes(disputesRes.disputes);
+      setReview(reviewRes);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to load booking');
     } finally {
@@ -168,6 +200,63 @@ export default function CustomerBookingDetailPage() {
       toast.error(err instanceof ApiClientError ? err.message : 'Unable to cancel booking');
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!booking || reviewComment.trim().length < 5) return;
+    setSubmittingReview(true);
+    try {
+      const created = await apiRequest<ReviewDto>(`/bookings/${booking.id}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Idempotency-Key': `review-${booking.id}-${crypto.randomUUID()}`,
+        },
+        body: JSON.stringify({
+          rating,
+          title: reviewTitle.trim() || undefined,
+          comment: reviewComment.trim(),
+        }),
+      });
+      setReview(created);
+      setReviewTitle('');
+      setReviewComment('');
+      toast.success('Verified booking review published');
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to submit review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleOpenDispute = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!booking || disputeTitle.trim().length < 5 || disputeDescription.trim().length < 15) {
+      return;
+    }
+    setSubmittingDispute(true);
+    try {
+      const created = await apiRequest<DisputeDto>(`/bookings/${booking.id}/disputes`, {
+        method: 'POST',
+        headers: {
+          'Idempotency-Key': `dispute-${booking.id}-${crypto.randomUUID()}`,
+        },
+        body: JSON.stringify({
+          category: disputeCategory,
+          title: disputeTitle.trim(),
+          description: disputeDescription.trim(),
+        }),
+      });
+      setBookingDisputes((prev) => [created, ...prev]);
+      setDisputeOpen(false);
+      setDisputeTitle('');
+      setDisputeDescription('');
+      toast.success(`Independent dispute ${created.code} opened`);
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to open dispute');
+    } finally {
+      setSubmittingDispute(false);
     }
   };
 
@@ -479,6 +568,130 @@ export default function CustomerBookingDetailPage() {
                   </p>
                 </div>
               )}
+
+              {booking.status === 'COMPLETED' && (
+                <div className="space-y-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                    <Star className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+                    <span>Verified booking review</span>
+                  </div>
+                  {review ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-medium text-[var(--accent-primary)]">
+                          {review.rating} / 5 rating
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                          {review.moderationStatus}
+                        </span>
+                      </div>
+                      {review.title && (
+                        <p className="font-medium text-[var(--text-primary)]">{review.title}</p>
+                      )}
+                      <p className="text-[var(--text-secondary)]">{review.comment}</p>
+                      {review.technicianResponse && (
+                        <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-3">
+                          <span className="font-medium text-[var(--text-primary)]">
+                            Technician response:
+                          </span>{' '}
+                          <span className="text-[var(--text-secondary)]">
+                            {review.technicianResponse}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <form onSubmit={(e) => void handleSubmitReview(e)} className="space-y-3">
+                      <div className="space-y-1">
+                        <Label>Rating (1–5)</Label>
+                        <div className="flex gap-1.5">
+                          {[1, 2, 3, 4, 5].map((starVal) => (
+                            <Button
+                              key={starVal}
+                              type="button"
+                              size="sm"
+                              variant={rating === starVal ? 'primary' : 'outline'}
+                              onClick={() => setRating(starVal)}
+                            >
+                              {starVal}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      <Input
+                        value={reviewTitle}
+                        onChange={(e) => setReviewTitle(e.target.value)}
+                        placeholder="Short headline (optional)"
+                        className="h-8 text-xs"
+                      />
+                      <Textarea
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="Share feedback on punctuality, workmanship, and pricing accuracy..."
+                      />
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={submittingReview || reviewComment.trim().length < 5}
+                      >
+                        {submittingReview ? 'Submitting...' : 'Publish review'}
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                    <ShieldAlert
+                      className="h-4 w-4 text-[var(--status-warning)]"
+                      strokeWidth={1.5}
+                    />
+                    <span>Independent disputes ({bookingDisputes.length})</span>
+                  </div>
+                  {booking.status !== 'PENDING_ACCEPTANCE' && booking.status !== 'EXPIRED' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setDisputeOpen(true)}
+                    >
+                      Open dispute
+                    </Button>
+                  )}
+                </div>
+
+                {bookingDisputes.length === 0 ? (
+                  <p className="text-[var(--text-secondary)]">
+                    Disputes track independently of booking status so completion records remain
+                    unaltered.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {bookingDisputes.map((d) => (
+                      <div
+                        key={d.id}
+                        className="rounded-[8px] border border-[var(--border-hairline)] p-3"
+                      >
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span className="font-medium text-[var(--text-primary)]">{d.code}</span>
+                          <StatusDot tone={d.status === 'RESOLVED' ? 'positive' : 'warning'}>
+                            {d.status}
+                          </StatusDot>
+                        </div>
+                        <p className="mt-1 font-medium text-[var(--text-primary)]">{d.title}</p>
+                        <Link
+                          href="/customer/support"
+                          className="mt-1.5 inline-block font-medium text-[var(--accent-primary)] hover:underline"
+                        >
+                          Manage evidence & timeline
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </aside>
           </div>
         </div>
@@ -574,6 +787,77 @@ export default function CustomerBookingDetailPage() {
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={disputeOpen} onOpenChange={setDisputeOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Open independent dispute for {booking?.code}</DialogTitle>
+            <DialogDescription>
+              Dispute lifecycle runs separately from booking state so evidence and resolution remain
+              fully auditable.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleOpenDispute(e)} className="mt-4 space-y-4">
+            <div className="space-y-1.5">
+              <Label>Dispute category</Label>
+              <Select
+                value={disputeCategory}
+                onValueChange={(v) => setDisputeCategory(v as DisputeCategory)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="QUALITY">Workmanship quality</SelectItem>
+                  <SelectItem value="INCOMPLETE_WORK">Incomplete job scope</SelectItem>
+                  <SelectItem value="OVERCHARGE">Unauthorized extra charges</SelectItem>
+                  <SelectItem value="NO_SHOW">Technician no-show</SelectItem>
+                  <SelectItem value="WARRANTY">Warranty honor dispute</SelectItem>
+                  <SelectItem value="OTHER">Other issue</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dsp-title">Summary (min 5 chars)</Label>
+              <Input
+                id="dsp-title"
+                value={disputeTitle}
+                onChange={(e) => setDisputeTitle(e.target.value)}
+                placeholder="Brief title of the dispute..."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dsp-desc">Detailed explanation (min 15 chars)</Label>
+              <Textarea
+                id="dsp-desc"
+                value={disputeDescription}
+                onChange={(e) => setDisputeDescription(e.target.value)}
+                placeholder="Describe what happened vs agreed quotation or warranty terms..."
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={submittingDispute}
+                onClick={() => setDisputeOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={
+                  submittingDispute ||
+                  disputeTitle.trim().length < 5 ||
+                  disputeDescription.trim().length < 15
+                }
+              >
+                {submittingDispute ? 'Opening...' : 'Submit dispute'}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </WorkspaceShell>

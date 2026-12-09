@@ -121,6 +121,32 @@ import {
   RequestAccountDeletionSchema,
   UpdateNotificationPreferencesRequestSchema,
 } from './notifications.js';
+import {
+  AddDisputeMessageRequestSchema,
+  AddSupportMessageRequestSchema,
+  CreateDisputeRequestSchema,
+  CreateReportRequestSchema,
+  CreateReviewRequestSchema,
+  CreateSupportTicketRequestSchema,
+  CreateUserBlockRequestSchema,
+  DecideReportRequestSchema,
+  DisputeEvidenceResponseSchema,
+  DisputeResponseSchema,
+  DisputesListResponseSchema,
+  ModerateReviewRequestSchema,
+  RespondReviewRequestSchema,
+  ReviewResponseSchema,
+  SupportTicketResponseSchema,
+  SupportTicketsListResponseSchema,
+  TechnicianReviewsResponseSchema,
+  TransitionDisputeRequestSchema,
+  UpdateReviewRequestSchema,
+  UpdateSupportTicketRequestSchema,
+  UserBlockResponseSchema,
+  UserBlocksListResponseSchema,
+  UserReportResponseSchema,
+  UserReportsListResponseSchema,
+} from './trust.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -1905,6 +1931,432 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Account scheduled for anonymization and sessions revoked',
         content: { 'application/json': { schema: AccountDeletionResponseSchema } },
+      },
+    },
+  });
+
+  // ── Phase 10: Reviews, Disputes, Support & Trust Safety ──
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/reviews',
+    tags: ['Reviews'],
+    summary: 'Submit post-completion review for a COMPLETED booking',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateReviewRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Review published',
+        content: { 'application/json': { schema: ReviewResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/bookings/{bookingId}/review',
+    tags: ['Reviews'],
+    summary: 'Get review attached to a booking (participant or staff)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ bookingId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Booking review',
+        content: { 'application/json': { schema: ReviewResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/reviews/{reviewId}',
+    tags: ['Reviews'],
+    summary: 'Edit own review within active edit window',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ reviewId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateReviewRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated review',
+        content: { 'application/json': { schema: ReviewResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/reviews/{reviewId}/response',
+    tags: ['Reviews'],
+    summary: 'Technician or organization manager reply to a customer review',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ reviewId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: RespondReviewRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Review response recorded',
+        content: { 'application/json': { schema: ReviewResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/public/technicians/{technicianId}/reviews',
+    tags: ['Reviews'],
+    summary: 'List published reviews and average rating for an approved technician',
+    request: { params: z.object({ technicianId: z.string() }) },
+    responses: {
+      200: {
+        description: 'Public reviews and rating aggregate',
+        content: { 'application/json': { schema: TechnicianReviewsResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/reviews/{reviewId}/reports',
+    tags: ['Trust & Safety'],
+    summary: 'Report a review for moderation',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ reviewId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateReportRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Review report opened',
+        content: { 'application/json': { schema: UserReportResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/reviews/{reviewId}/moderate',
+    tags: ['Admin Moderation'],
+    summary: 'Moderate review visibility with mandatory audit reason',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ reviewId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: ModerateReviewRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Review moderation status updated',
+        content: { 'application/json': { schema: ReviewResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/bookings/{bookingId}/disputes',
+    tags: ['Disputes'],
+    summary: 'Open an independent dispute on a booking',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ bookingId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateDisputeRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Dispute created',
+        content: { 'application/json': { schema: DisputeResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/disputes',
+    tags: ['Disputes'],
+    summary: 'List disputes accessible to the authenticated actor',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Disputes list',
+        content: { 'application/json': { schema: DisputesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/disputes/{disputeId}',
+    tags: ['Disputes'],
+    summary: 'Get dispute details (internal staff notes stripped from non-staff actors)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ disputeId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Dispute detail',
+        content: { 'application/json': { schema: DisputeResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/disputes/{disputeId}/evidence',
+    tags: ['Disputes'],
+    summary: 'Attach evidence file or statement to a dispute',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ disputeId: z.string().uuid() }) },
+    responses: {
+      201: {
+        description: 'Dispute evidence recorded',
+        content: { 'application/json': { schema: DisputeEvidenceResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/disputes/{disputeId}/messages',
+    tags: ['Disputes'],
+    summary: 'Post a public message or internal staff note on a dispute',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ disputeId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: AddDisputeMessageRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated dispute with new timeline entry',
+        content: { 'application/json': { schema: DisputeResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/disputes',
+    tags: ['Admin Moderation'],
+    summary: 'List all platform disputes for staff resolution desk',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'All disputes list',
+        content: { 'application/json': { schema: DisputesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/disputes/{disputeId}/transition',
+    tags: ['Admin Moderation'],
+    summary: 'Assign, escalate, or transition dispute status independently of booking',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ disputeId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: TransitionDisputeRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Dispute transitioned',
+        content: { 'application/json': { schema: DisputeResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/support/tickets',
+    tags: ['Support'],
+    summary: 'Create a customer/provider/technician support ticket',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateSupportTicketRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Support ticket created',
+        content: { 'application/json': { schema: SupportTicketResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/support/tickets',
+    tags: ['Support'],
+    summary: 'List support tickets for authenticated actor (or all for support staff)',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Support tickets list',
+        content: { 'application/json': { schema: SupportTicketsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/support/tickets/{ticketId}',
+    tags: ['Support'],
+    summary: 'Get support ticket detail (internal notes stripped for non-staff)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ ticketId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Support ticket detail',
+        content: { 'application/json': { schema: SupportTicketResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/support/tickets/{ticketId}/messages',
+    tags: ['Support'],
+    summary: 'Add public reply or internal staff note to a support ticket',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ ticketId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: AddSupportMessageRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Support ticket updated with message',
+        content: { 'application/json': { schema: SupportTicketResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/support/tickets',
+    tags: ['Admin Moderation'],
+    summary: 'List all support tickets with SLA metrics',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Admin support tickets queue',
+        content: { 'application/json': { schema: SupportTicketsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/admin/support/tickets/{ticketId}',
+    tags: ['Admin Moderation'],
+    summary: 'Assign agent, escalate, or update status/priority on a support ticket',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ ticketId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateSupportTicketRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated support ticket',
+        content: { 'application/json': { schema: SupportTicketResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/users/{userId}/report',
+    tags: ['Trust & Safety'],
+    summary: 'Report a user for trust & safety review',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ userId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateReportRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'User report recorded',
+        content: { 'application/json': { schema: UserReportResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/users/{userId}/block',
+    tags: ['Trust & Safety'],
+    summary: 'Block a counterparty user',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ userId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CreateUserBlockRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'User blocked',
+        content: { 'application/json': { schema: UserBlockResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/users/{userId}/block',
+    tags: ['Trust & Safety'],
+    summary: 'Remove active user block',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ userId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'User unblocked',
+        content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/users/me/blocks',
+    tags: ['Trust & Safety'],
+    summary: 'List active user blocks',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Active blocks list',
+        content: { 'application/json': { schema: UserBlocksListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/reports',
+    tags: ['Admin Moderation'],
+    summary: 'List user, review, and message reports',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Reports queue',
+        content: { 'application/json': { schema: UserReportsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/reports/{reportId}/decision',
+    tags: ['Admin Moderation'],
+    summary: 'Resolve or dismiss a trust & safety report',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ reportId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: DecideReportRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated report decision',
+        content: { 'application/json': { schema: UserReportResponseSchema } },
       },
     },
   });

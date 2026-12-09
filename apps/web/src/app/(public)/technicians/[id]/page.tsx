@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { PublicTechnicianProfileDto } from '@fixloop/contracts';
-import { ArrowLeft, ShieldCheck, Wrench } from 'lucide-react';
+import type { PublicTechnicianProfileDto, TechnicianReviewsSummaryDto } from '@fixloop/contracts';
+import { ArrowLeft, ShieldCheck, Star, Wrench } from 'lucide-react';
 import { Button, StatusDot } from '@fixloop/ui';
 import { PublicFooter, PublicHeader } from '@/components/public-chrome';
 
@@ -50,13 +50,31 @@ async function fetchPublicProfile(
   return null;
 }
 
+async function fetchPublicReviews(codeOrId: string): Promise<TechnicianReviewsSummaryDto | null> {
+  const apiBase = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+  try {
+    const res = await fetch(
+      `${apiBase}/api/v1/public/technicians/${encodeURIComponent(codeOrId)}/reviews`,
+      { cache: 'no-store' },
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: TechnicianReviewsSummaryDto };
+    return json.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function PublicTechnicianProfilePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const profile = await fetchPublicProfile(id);
+  const [profile, reviewsSummary] = await Promise.all([
+    fetchPublicProfile(id),
+    fetchPublicReviews(id),
+  ]);
   if (!profile) {
     notFound();
   }
@@ -98,11 +116,21 @@ export default async function PublicTechnicianProfilePage({
               )}
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div className="grid grid-cols-2 divide-x divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-4">
               <div className="px-5 py-4">
                 <p className="text-xs text-[var(--text-muted)]">Field experience</p>
                 <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[var(--text-primary)]">
                   {profile.yearsExperience} yrs
+                </p>
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-xs text-[var(--text-muted)]">Customer rating</p>
+                <p className="mt-1 flex items-center gap-1.5 font-mono text-xl font-medium tabular-nums text-[var(--text-primary)]">
+                  <Star className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+                  {reviewsSummary?.averageRating !== null &&
+                  reviewsSummary?.averageRating !== undefined
+                    ? `${reviewsSummary.averageRating.toFixed(1)} (${reviewsSummary.reviewCount})`
+                    : 'No reviews yet'}
                 </p>
               </div>
               <div className="px-5 py-4">
@@ -166,6 +194,58 @@ export default async function PublicTechnicianProfilePage({
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div>
+              <h2 className="text-base font-medium text-[var(--text-primary)]">
+                Verified booking reviews ({reviewsSummary?.reviewCount ?? 0})
+              </h2>
+              {!reviewsSummary || reviewsSummary.reviews.length === 0 ? (
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  Only customers with completed bookings on FixLoop can leave verified reviews.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {reviewsSummary.reviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                          <span>{rev.customerDisplayName}</span>
+                          {rev.bookingCode && (
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              {rev.bookingCode}
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-mono font-medium tabular-nums text-[var(--accent-primary)]">
+                          {rev.rating} / 5
+                        </span>
+                      </div>
+                      {rev.title && (
+                        <p className="mt-1.5 text-sm font-medium text-[var(--text-primary)]">
+                          {rev.title}
+                        </p>
+                      )}
+                      <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                        {rev.comment}
+                      </p>
+                      {rev.technicianResponse && (
+                        <div className="mt-3 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-3 text-xs">
+                          <span className="font-medium text-[var(--text-primary)]">
+                            Technician response:
+                          </span>{' '}
+                          <span className="text-[var(--text-secondary)]">
+                            {rev.technicianResponse}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

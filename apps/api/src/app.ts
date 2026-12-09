@@ -79,6 +79,11 @@ import { NotificationsRepository } from './modules/notifications/notifications.r
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { NotificationsController } from './modules/notifications/notifications.controller.js';
 import { createNotificationsRouters } from './modules/notifications/notifications.routes.js';
+import { TrustRepository } from './modules/trust/trust.repository.js';
+import { TrustFacade } from './modules/trust/trust.facade.js';
+import { TrustService } from './modules/trust/trust.service.js';
+import { TrustController } from './modules/trust/trust.controller.js';
+import { createTrustRouters } from './modules/trust/trust.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -276,6 +281,9 @@ export function createApp(deps: AppDependencies): Express {
         authenticate,
       });
 
+    const trustRepo = new TrustRepository(deps.db);
+    const trustFacade = new TrustFacade(trustRepo);
+
     const requestsRepo = new RequestsRepository(deps.db);
     const requestsFacade = new RequestsFacade(requestsRepo);
     const requestsService = new RequestsService({
@@ -284,6 +292,7 @@ export function createApp(deps: AppDependencies): Express {
       catalogueFacade,
       schedulingFacade,
       techniciansFacade,
+      trustFacade,
       fileStorageService,
     });
     const requestsController = new RequestsController(requestsService);
@@ -318,6 +327,22 @@ export function createApp(deps: AppDependencies): Express {
     const { notificationsRouter, usersMeRouter } = createNotificationsRouters({
       controller: notificationsController,
       authenticate,
+    });
+
+    const trustService = new TrustService({
+      repo: trustRepo,
+      bookingsFacade,
+      techniciansFacade,
+      organizationsFacade,
+      iamFacade,
+      fileStorageService,
+    });
+    const trustController = new TrustController(trustService);
+    const { trustApiRouter, publicReviewsRouter } = createTrustRouters({
+      controller: trustController,
+      authenticate,
+      db: deps.db,
+      maxDocUploadBytes: deps.env.MAX_DOC_UPLOAD_BYTES,
     });
 
     const quotationsRepo = new QuotationsRepository(deps.db);
@@ -361,6 +386,8 @@ export function createApp(deps: AppDependencies): Express {
     v1.use('/technicians', schedulingRouter);
     v1.use('/technicians', techniciansRouter);
     v1.use('/files', filesRouter);
+    v1.use('/public', publicReviewsRouter);
+    v1.use('/', trustApiRouter);
     v1.use('/', publicCatalogueRouter);
   }
 

@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { createSuccessResponseSchema } from './schemas.js';
 
-export const NotificationCategorySchema = z.enum(['BOOKINGS', 'QUOTATIONS', 'KYC', 'SYSTEM']);
+export const NotificationCategorySchema = z.enum([
+  'BOOKINGS',
+  'QUOTATIONS',
+  'KYC',
+  'DISPUTES',
+  'SUPPORT',
+  'SYSTEM',
+]);
 export type NotificationCategory = z.infer<typeof NotificationCategorySchema>;
 
 export const NotificationDtoSchema = z.object({

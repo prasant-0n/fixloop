@@ -7,4 +7,5 @@ export * from './requests.js';
 export * from './quotations.js';
 export * from './bookings.js';
 export * from './notifications.js';
+export * from './trust.js';
 export * from './openapi.js';

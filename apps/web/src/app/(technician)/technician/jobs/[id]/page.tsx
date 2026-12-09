@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import type { BookingDto, BookingEvidenceStage } from '@fixloop/contracts';
-import { ArrowLeft, Camera, Download, MapPin } from 'lucide-react';
+import type { BookingDto, BookingEvidenceStage, DisputeDto, ReviewDto } from '@fixloop/contracts';
+import { ArrowLeft, Camera, Download, MapPin, ShieldAlert, Star } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -50,6 +50,10 @@ export default function TechnicianJobExecutionPage() {
   const [failing, setFailing] = useState(false);
 
   const [respondingReschedId, setRespondingReschedId] = useState<string | null>(null);
+  const [review, setReview] = useState<ReviewDto | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
+  const [replyingReview, setReplyingReview] = useState(false);
+  const [bookingDisputes, setBookingDisputes] = useState<DisputeDto[]>([]);
 
   const loadBooking = useCallback(async () => {
     setLoading(true);
@@ -57,6 +61,16 @@ export default function TechnicianJobExecutionPage() {
     try {
       const dto = await apiRequest<BookingDto>(`/bookings/${bookingId}`);
       setBooking(dto);
+      const [disputesRes, reviewRes] = await Promise.all([
+        apiRequest<{ disputes: DisputeDto[] }>(`/disputes?bookingId=${bookingId}`).catch(() => ({
+          disputes: [],
+        })),
+        dto.status === 'COMPLETED'
+          ? apiRequest<ReviewDto>(`/bookings/${bookingId}/review`).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setBookingDisputes(disputesRes.disputes);
+      setReview(reviewRes);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to load booking');
     } finally {
@@ -436,6 +450,96 @@ export default function TechnicianJobExecutionPage() {
                   </div>
                 </dl>
               </div>
+
+              {review && (
+                <div className="space-y-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                      <Star className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+                      <span>Customer review ({review.rating} / 5)</span>
+                    </div>
+                  </div>
+                  <p className="text-[var(--text-secondary)]">{review.comment}</p>
+                  {review.technicianResponse ? (
+                    <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-3">
+                      <span className="font-medium text-[var(--text-primary)]">Your reply:</span>{' '}
+                      <span className="text-[var(--text-secondary)]">
+                        {review.technicianResponse}
+                      </span>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (replyDraft.trim().length < 5) return;
+                        setReplyingReview(true);
+                        try {
+                          const updated = await apiRequest<ReviewDto>(
+                            `/reviews/${review.id}/response`,
+                            {
+                              method: 'POST',
+                              body: JSON.stringify({ response: replyDraft.trim() }),
+                            },
+                          );
+                          setReview(updated);
+                          setReplyDraft('');
+                          toast.success('Review response posted');
+                        } catch (err) {
+                          toast.error(
+                            err instanceof ApiClientError ? err.message : 'Unable to post reply',
+                          );
+                        } finally {
+                          setReplyingReview(false);
+                        }
+                      }}
+                      className="space-y-2"
+                    >
+                      <Textarea
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        placeholder="Write a professional public reply..."
+                      />
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={replyingReview || replyDraft.trim().length < 5}
+                      >
+                        {replyingReview ? 'Posting...' : 'Post reply'}
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {bookingDisputes.length > 0 && (
+                <div className="space-y-2 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                    <ShieldAlert
+                      className="h-4 w-4 text-[var(--status-warning)]"
+                      strokeWidth={1.5}
+                    />
+                    <span>Active disputes ({bookingDisputes.length})</span>
+                  </div>
+                  {bookingDisputes.map((d) => (
+                    <div
+                      key={d.id}
+                      className="rounded-[8px] border border-[var(--border-hairline)] p-3"
+                    >
+                      <div className="flex items-center justify-between font-mono text-[11px]">
+                        <span>{d.code}</span>
+                        <StatusDot tone="warning">{d.status}</StatusDot>
+                      </div>
+                      <p className="mt-1 font-medium text-[var(--text-primary)]">{d.title}</p>
+                      <Link
+                        href="/technician/support"
+                        className="mt-1 inline-block font-medium text-[var(--accent-primary)] hover:underline"
+                      >
+                        Submit counter-evidence
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
             </aside>
           </div>
         </div>
