@@ -8868,4 +8868,1799 @@ paths:
                   - message
                   - data
                   - meta
+  /api/v1/repair-requests:
+    post:
+      tags:
+        - Repair Requests
+      summary: Create a customer repair request (optionally submitting for matching)
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                serviceId:
+                  type: string
+                  format: uuid
+                addressId:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  minLength: 8
+                  maxLength: 180
+                description:
+                  type: string
+                  minLength: 16
+                  maxLength: 2000
+                urgency:
+                  type: string
+                  enum:
+                    - STANDARD
+                    - URGENT
+                  default: STANDARD
+                preferredDateIst:
+                  type: string
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                preferredStartLocal:
+                  type: string
+                  pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                preferredEndLocal:
+                  type: string
+                  pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                submitImmediately:
+                  type: boolean
+                  default: false
+              required:
+                - serviceId
+                - addressId
+                - title
+                - description
+                - preferredDateIst
+                - preferredStartLocal
+                - preferredEndLocal
+      responses:
+        "201":
+          description: Repair request created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      customerId:
+                        type: string
+                        format: uuid
+                      addressId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      serviceId:
+                        type: string
+                        format: uuid
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - OPEN_FOR_QUOTES
+                          - QUOTED
+                          - BOOKED
+                          - CANCELLED
+                          - EXPIRED
+                      urgency:
+                        type: string
+                        enum:
+                          - STANDARD
+                          - URGENT
+                      preferredDateIst:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      preferredStartLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredEndLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredStartAt:
+                        type: string
+                      preferredEndAt:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      pincodeSnapshot:
+                        type: string
+                      citySnapshot:
+                        type: string
+                      streetLineSnapshot:
+                        type: string
+                      cancelReason:
+                        type:
+                          - string
+                          - "null"
+                      version:
+                        type: integer
+                      candidatesOfferedCount:
+                        type: integer
+                        minimum: 0
+                      attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      cancelledAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - customerId
+                      - addressId
+                      - serviceId
+                      - serviceCode
+                      - serviceName
+                      - categorySlug
+                      - categoryName
+                      - title
+                      - description
+                      - status
+                      - urgency
+                      - preferredDateIst
+                      - preferredStartLocal
+                      - preferredEndLocal
+                      - preferredStartAt
+                      - preferredEndAt
+                      - serviceTimezone
+                      - pincodeSnapshot
+                      - citySnapshot
+                      - streetLineSnapshot
+                      - cancelReason
+                      - version
+                      - candidatesOfferedCount
+                      - attachments
+                      - submittedAt
+                      - cancelledAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    get:
+      tags:
+        - Repair Requests
+      summary: List repair requests owned by the authenticated customer
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Owned repair requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      requests:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            customerId:
+                              type: string
+                              format: uuid
+                            addressId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            serviceId:
+                              type: string
+                              format: uuid
+                            serviceCode:
+                              type: string
+                            serviceName:
+                              type: string
+                            categorySlug:
+                              type: string
+                            categoryName:
+                              type: string
+                            title:
+                              type: string
+                            description:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                                - DRAFT
+                                - OPEN_FOR_QUOTES
+                                - QUOTED
+                                - BOOKED
+                                - CANCELLED
+                                - EXPIRED
+                            urgency:
+                              type: string
+                              enum:
+                                - STANDARD
+                                - URGENT
+                            preferredDateIst:
+                              type: string
+                              pattern: ^\d{4}-\d{2}-\d{2}$
+                            preferredStartLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            preferredEndLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            preferredStartAt:
+                              type: string
+                            preferredEndAt:
+                              type: string
+                            serviceTimezone:
+                              type: string
+                            pincodeSnapshot:
+                              type: string
+                            citySnapshot:
+                              type: string
+                            streetLineSnapshot:
+                              type: string
+                            cancelReason:
+                              type:
+                                - string
+                                - "null"
+                            version:
+                              type: integer
+                            candidatesOfferedCount:
+                              type: integer
+                              minimum: 0
+                            attachments:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  fileId:
+                                    type: string
+                                    format: uuid
+                                  originalFilename:
+                                    type: string
+                                  mimeType:
+                                    type: string
+                                  byteSize:
+                                    type: integer
+                                    exclusiveMinimum: 0
+                                  downloadPath:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - fileId
+                                  - originalFilename
+                                  - mimeType
+                                  - byteSize
+                                  - downloadPath
+                                  - createdAt
+                            submittedAt:
+                              type:
+                                - string
+                                - "null"
+                            cancelledAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - customerId
+                            - addressId
+                            - serviceId
+                            - serviceCode
+                            - serviceName
+                            - categorySlug
+                            - categoryName
+                            - title
+                            - description
+                            - status
+                            - urgency
+                            - preferredDateIst
+                            - preferredStartLocal
+                            - preferredEndLocal
+                            - preferredStartAt
+                            - preferredEndAt
+                            - serviceTimezone
+                            - pincodeSnapshot
+                            - citySnapshot
+                            - streetLineSnapshot
+                            - cancelReason
+                            - version
+                            - candidatesOfferedCount
+                            - attachments
+                            - submittedAt
+                            - cancelledAt
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - requests
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/repair-requests/{requestId}:
+    get:
+      tags:
+        - Repair Requests
+      summary: Get a customer-owned repair request by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      responses:
+        "200":
+          description: Repair request details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      customerId:
+                        type: string
+                        format: uuid
+                      addressId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      serviceId:
+                        type: string
+                        format: uuid
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - OPEN_FOR_QUOTES
+                          - QUOTED
+                          - BOOKED
+                          - CANCELLED
+                          - EXPIRED
+                      urgency:
+                        type: string
+                        enum:
+                          - STANDARD
+                          - URGENT
+                      preferredDateIst:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      preferredStartLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredEndLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredStartAt:
+                        type: string
+                      preferredEndAt:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      pincodeSnapshot:
+                        type: string
+                      citySnapshot:
+                        type: string
+                      streetLineSnapshot:
+                        type: string
+                      cancelReason:
+                        type:
+                          - string
+                          - "null"
+                      version:
+                        type: integer
+                      candidatesOfferedCount:
+                        type: integer
+                        minimum: 0
+                      attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      cancelledAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - customerId
+                      - addressId
+                      - serviceId
+                      - serviceCode
+                      - serviceName
+                      - categorySlug
+                      - categoryName
+                      - title
+                      - description
+                      - status
+                      - urgency
+                      - preferredDateIst
+                      - preferredStartLocal
+                      - preferredEndLocal
+                      - preferredStartAt
+                      - preferredEndAt
+                      - serviceTimezone
+                      - pincodeSnapshot
+                      - citySnapshot
+                      - streetLineSnapshot
+                      - cancelReason
+                      - version
+                      - candidatesOfferedCount
+                      - attachments
+                      - submittedAt
+                      - cancelledAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    patch:
+      tags:
+        - Repair Requests
+      summary: Update a DRAFT repair request with optimistic version check
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 8
+                  maxLength: 180
+                description:
+                  type: string
+                  minLength: 16
+                  maxLength: 2000
+                urgency:
+                  type: string
+                  enum:
+                    - STANDARD
+                    - URGENT
+                preferredDateIst:
+                  type: string
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                preferredStartLocal:
+                  type: string
+                  pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                preferredEndLocal:
+                  type: string
+                  pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+                - version
+      responses:
+        "200":
+          description: Updated repair request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      customerId:
+                        type: string
+                        format: uuid
+                      addressId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      serviceId:
+                        type: string
+                        format: uuid
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - OPEN_FOR_QUOTES
+                          - QUOTED
+                          - BOOKED
+                          - CANCELLED
+                          - EXPIRED
+                      urgency:
+                        type: string
+                        enum:
+                          - STANDARD
+                          - URGENT
+                      preferredDateIst:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      preferredStartLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredEndLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredStartAt:
+                        type: string
+                      preferredEndAt:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      pincodeSnapshot:
+                        type: string
+                      citySnapshot:
+                        type: string
+                      streetLineSnapshot:
+                        type: string
+                      cancelReason:
+                        type:
+                          - string
+                          - "null"
+                      version:
+                        type: integer
+                      candidatesOfferedCount:
+                        type: integer
+                        minimum: 0
+                      attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      cancelledAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - customerId
+                      - addressId
+                      - serviceId
+                      - serviceCode
+                      - serviceName
+                      - categorySlug
+                      - categoryName
+                      - title
+                      - description
+                      - status
+                      - urgency
+                      - preferredDateIst
+                      - preferredStartLocal
+                      - preferredEndLocal
+                      - preferredStartAt
+                      - preferredEndAt
+                      - serviceTimezone
+                      - pincodeSnapshot
+                      - citySnapshot
+                      - streetLineSnapshot
+                      - cancelReason
+                      - version
+                      - candidatesOfferedCount
+                      - attachments
+                      - submittedAt
+                      - cancelledAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/repair-requests/{requestId}/photos:
+    post:
+      tags:
+        - Repair Requests
+      summary: Attach an EXIF-stripped diagnostic photo (PNG/JPEG/WebP)
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      responses:
+        "201":
+          description: Diagnostic photo attached
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      fileId:
+                        type: string
+                        format: uuid
+                      originalFilename:
+                        type: string
+                      mimeType:
+                        type: string
+                      byteSize:
+                        type: integer
+                        exclusiveMinimum: 0
+                      downloadPath:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - fileId
+                      - originalFilename
+                      - mimeType
+                      - byteSize
+                      - downloadPath
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/repair-requests/{requestId}/submit:
+    post:
+      tags:
+        - Repair Requests
+      summary: Submit draft repair request and trigger deterministic matching
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      responses:
+        "200":
+          description: Request submitted and matched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      customerId:
+                        type: string
+                        format: uuid
+                      addressId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      serviceId:
+                        type: string
+                        format: uuid
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - OPEN_FOR_QUOTES
+                          - QUOTED
+                          - BOOKED
+                          - CANCELLED
+                          - EXPIRED
+                      urgency:
+                        type: string
+                        enum:
+                          - STANDARD
+                          - URGENT
+                      preferredDateIst:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      preferredStartLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredEndLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredStartAt:
+                        type: string
+                      preferredEndAt:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      pincodeSnapshot:
+                        type: string
+                      citySnapshot:
+                        type: string
+                      streetLineSnapshot:
+                        type: string
+                      cancelReason:
+                        type:
+                          - string
+                          - "null"
+                      version:
+                        type: integer
+                      candidatesOfferedCount:
+                        type: integer
+                        minimum: 0
+                      attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      cancelledAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - customerId
+                      - addressId
+                      - serviceId
+                      - serviceCode
+                      - serviceName
+                      - categorySlug
+                      - categoryName
+                      - title
+                      - description
+                      - status
+                      - urgency
+                      - preferredDateIst
+                      - preferredStartLocal
+                      - preferredEndLocal
+                      - preferredStartAt
+                      - preferredEndAt
+                      - serviceTimezone
+                      - pincodeSnapshot
+                      - citySnapshot
+                      - streetLineSnapshot
+                      - cancelReason
+                      - version
+                      - candidatesOfferedCount
+                      - attachments
+                      - submittedAt
+                      - cancelledAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/repair-requests/{requestId}/cancel:
+    post:
+      tags:
+        - Repair Requests
+      summary: Cancel an open repair request
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: requestId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cancelReason:
+                  type: string
+                  minLength: 5
+                  maxLength: 240
+              required:
+                - cancelReason
+      responses:
+        "200":
+          description: Repair request cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      customerId:
+                        type: string
+                        format: uuid
+                      addressId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      serviceId:
+                        type: string
+                        format: uuid
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categorySlug:
+                        type: string
+                      categoryName:
+                        type: string
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - DRAFT
+                          - OPEN_FOR_QUOTES
+                          - QUOTED
+                          - BOOKED
+                          - CANCELLED
+                          - EXPIRED
+                      urgency:
+                        type: string
+                        enum:
+                          - STANDARD
+                          - URGENT
+                      preferredDateIst:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      preferredStartLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredEndLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredStartAt:
+                        type: string
+                      preferredEndAt:
+                        type: string
+                      serviceTimezone:
+                        type: string
+                      pincodeSnapshot:
+                        type: string
+                      citySnapshot:
+                        type: string
+                      streetLineSnapshot:
+                        type: string
+                      cancelReason:
+                        type:
+                          - string
+                          - "null"
+                      version:
+                        type: integer
+                      candidatesOfferedCount:
+                        type: integer
+                        minimum: 0
+                      attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      submittedAt:
+                        type:
+                          - string
+                          - "null"
+                      cancelledAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - code
+                      - customerId
+                      - addressId
+                      - serviceId
+                      - serviceCode
+                      - serviceName
+                      - categorySlug
+                      - categoryName
+                      - title
+                      - description
+                      - status
+                      - urgency
+                      - preferredDateIst
+                      - preferredStartLocal
+                      - preferredEndLocal
+                      - preferredStartAt
+                      - preferredEndAt
+                      - serviceTimezone
+                      - pincodeSnapshot
+                      - citySnapshot
+                      - streetLineSnapshot
+                      - cancelReason
+                      - version
+                      - candidatesOfferedCount
+                      - attachments
+                      - submittedAt
+                      - cancelledAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/opportunities:
+    get:
+      tags:
+        - Technicians
+      summary: List matched repair opportunities with masked residential street
+        addresses
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Masked opportunities inbox
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      opportunities:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            candidateId:
+                              type: string
+                              format: uuid
+                            repairRequestId:
+                              type: string
+                              format: uuid
+                            requestCode:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                                - OFFERED
+                                - DECLINED
+                                - QUOTED
+                                - EXPIRED
+                            serviceCode:
+                              type: string
+                            serviceName:
+                              type: string
+                            categoryName:
+                              type: string
+                            title:
+                              type: string
+                            description:
+                              type: string
+                            urgency:
+                              type: string
+                              enum:
+                                - STANDARD
+                                - URGENT
+                            pincode:
+                              type: string
+                            city:
+                              type: string
+                            maskedLocality:
+                              type: string
+                            preferredDateIst:
+                              type: string
+                              pattern: ^\d{4}-\d{2}-\d{2}$
+                            preferredStartLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            preferredEndLocal:
+                              type: string
+                              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                            serviceTimezone:
+                              type: string
+                            matchTier:
+                              type: integer
+                            rankPosition:
+                              type:
+                                - integer
+                                - "null"
+                            attachments:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                  fileId:
+                                    type: string
+                                    format: uuid
+                                  originalFilename:
+                                    type: string
+                                  mimeType:
+                                    type: string
+                                  byteSize:
+                                    type: integer
+                                    exclusiveMinimum: 0
+                                  downloadPath:
+                                    type: string
+                                  createdAt:
+                                    type: string
+                                required:
+                                  - id
+                                  - fileId
+                                  - originalFilename
+                                  - mimeType
+                                  - byteSize
+                                  - downloadPath
+                                  - createdAt
+                            offeredAt:
+                              type: string
+                            expiresAt:
+                              type:
+                                - string
+                                - "null"
+                          required:
+                            - candidateId
+                            - repairRequestId
+                            - requestCode
+                            - status
+                            - serviceCode
+                            - serviceName
+                            - categoryName
+                            - title
+                            - description
+                            - urgency
+                            - pincode
+                            - city
+                            - maskedLocality
+                            - preferredDateIst
+                            - preferredStartLocal
+                            - preferredEndLocal
+                            - serviceTimezone
+                            - matchTier
+                            - rankPosition
+                            - attachments
+                            - offeredAt
+                            - expiresAt
+                    required:
+                      - opportunities
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/technicians/me/opportunities/{candidateId}/decline:
+    post:
+      tags:
+        - Technicians
+      summary: Decline an offered repair opportunity with a structured reason code
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: candidateId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reasonCode:
+                  type: string
+                  enum:
+                    - OPPORTUNITY_DECLINED_CAPACITY
+                    - OPPORTUNITY_DECLINED_DISTANCE
+                    - OPPORTUNITY_DECLINED_SCOPE
+                notes:
+                  type: string
+                  maxLength: 240
+              required:
+                - reasonCode
+      responses:
+        "200":
+          description: Opportunity declined
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      candidateId:
+                        type: string
+                        format: uuid
+                      repairRequestId:
+                        type: string
+                        format: uuid
+                      requestCode:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - OFFERED
+                          - DECLINED
+                          - QUOTED
+                          - EXPIRED
+                      serviceCode:
+                        type: string
+                      serviceName:
+                        type: string
+                      categoryName:
+                        type: string
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      urgency:
+                        type: string
+                        enum:
+                          - STANDARD
+                          - URGENT
+                      pincode:
+                        type: string
+                      city:
+                        type: string
+                      maskedLocality:
+                        type: string
+                      preferredDateIst:
+                        type: string
+                        pattern: ^\d{4}-\d{2}-\d{2}$
+                      preferredStartLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      preferredEndLocal:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                      serviceTimezone:
+                        type: string
+                      matchTier:
+                        type: integer
+                      rankPosition:
+                        type:
+                          - integer
+                          - "null"
+                      attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            fileId:
+                              type: string
+                              format: uuid
+                            originalFilename:
+                              type: string
+                            mimeType:
+                              type: string
+                            byteSize:
+                              type: integer
+                              exclusiveMinimum: 0
+                            downloadPath:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - fileId
+                            - originalFilename
+                            - mimeType
+                            - byteSize
+                            - downloadPath
+                            - createdAt
+                      offeredAt:
+                        type: string
+                      expiresAt:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - candidateId
+                      - repairRequestId
+                      - requestCode
+                      - status
+                      - serviceCode
+                      - serviceName
+                      - categoryName
+                      - title
+                      - description
+                      - urgency
+                      - pincode
+                      - city
+                      - maskedLocality
+                      - preferredDateIst
+                      - preferredStartLocal
+                      - preferredEndLocal
+                      - serviceTimezone
+                      - matchTier
+                      - rankPosition
+                      - attachments
+                      - offeredAt
+                      - expiresAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}

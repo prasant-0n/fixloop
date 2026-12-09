@@ -1,24 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus } from 'lucide-react';
+import type { RepairRequestDto } from '@fixloop/contracts';
+import { FileText, Plus } from 'lucide-react';
 import {
   Button,
   DataTable,
+  EmptyState,
+  Skeleton,
   StatusDot,
   Tabs,
   TabsList,
   TabsTrigger,
   type DataTableColumn,
 } from '@fixloop/ui';
+import { toast } from 'sonner';
 import { WorkspaceShell } from '@/components/workspace-shell';
-import { CUSTOMER_NAV_GROUPS, SAMPLE_REQUESTS } from '@/lib/workspace-data';
+import { ApiClientError, apiRequest } from '@/lib/api-client';
+import { CUSTOMER_NAV_GROUPS } from '@/lib/workspace-data';
 
-type RequestRow = (typeof SAMPLE_REQUESTS)[number];
-
-const COLUMNS: DataTableColumn<RequestRow>[] = [
+const COLUMNS: DataTableColumn<RepairRequestDto>[] = [
   {
     accessorKey: 'code',
     header: 'Request ID',
@@ -37,39 +40,68 @@ const COLUMNS: DataTableColumn<RequestRow>[] = [
           {row.original.title}
         </div>
         <div className="font-mono text-xs text-[var(--text-muted)]">
-          {row.original.locality} · PIN {row.original.pinCode}
+          {row.original.citySnapshot} · PIN {row.original.pincodeSnapshot}
         </div>
       </div>
     ),
   },
   {
-    accessorKey: 'submittedIst',
-    header: 'Submitted',
+    accessorKey: 'preferredDateIst',
+    header: 'Preferred IST',
     cell: ({ row }) => (
       <span className="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-        {row.original.submittedIst}
+        {row.original.preferredDateIst} {row.original.preferredStartLocal}–
+        {row.original.preferredEndLocal}
       </span>
     ),
   },
   {
     accessorKey: 'status',
-    header: 'Quoting state',
-    cell: ({ row }) =>
-      row.original.status === 'QUOTED' ? (
-        <StatusDot tone="warning">{row.original.quotesCount} quotes ready</StatusDot>
-      ) : (
-        <StatusDot tone="accent">{row.original.quotesCount} quote received</StatusDot>
-      ),
+    header: 'Lifecycle status',
+    cell: ({ row }) => {
+      const s = row.original.status;
+      const tone =
+        s === 'BOOKED'
+          ? 'positive'
+          : s === 'CANCELLED' || s === 'EXPIRED'
+            ? 'danger'
+            : s === 'QUOTED'
+              ? 'warning'
+              : 'accent';
+      return (
+        <StatusDot tone={tone}>
+          {s} ({row.original.candidatesOfferedCount} matched)
+        </StatusDot>
+      );
+    },
   },
 ];
 
 export default function CustomerRequestsPage() {
   const router = useRouter();
+  const [requests, setRequests] = useState<RepairRequestDto[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
 
-  const filtered = SAMPLE_REQUESTS.filter((item) => {
+  const loadRequests = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiRequest<{ requests: RepairRequestDto[] }>('/repair-requests');
+      setRequests(data.requests);
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to load repair requests');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
+
+  const filtered = requests.filter((item) => {
     if (filter === 'quoted') return item.status === 'QUOTED';
-    if (filter === 'open') return item.status === 'OPEN';
+    if (filter === 'open') return item.status === 'OPEN_FOR_QUOTES' || item.status === 'DRAFT';
     return true;
   });
 
@@ -89,24 +121,37 @@ export default function CustomerRequestsPage() {
       }
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={filter} onValueChange={setFilter}>
-            <TabsList>
-              <TabsTrigger value="all">All ({SAMPLE_REQUESTS.length})</TabsTrigger>
-              <TabsTrigger value="quoted">Quotes ready</TabsTrigger>
-              <TabsTrigger value="open">Open intake</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Button asChild variant="outline" size="sm" className="xl:hidden">
-            <Link href="/customer/requests/new">New request</Link>
-          </Button>
-        </div>
+        <Tabs value={filter} onValueChange={setFilter}>
+          <TabsList>
+            <TabsTrigger value="all">All requests ({requests.length})</TabsTrigger>
+            <TabsTrigger value="open">Open / draft</TabsTrigger>
+            <TabsTrigger value="quoted">Quoted</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
-        <DataTable
-          columns={COLUMNS}
-          data={filtered}
-          onRowClick={(row) => router.push(`/customer/requests/${row.id}`)}
-        />
+        {loading ? (
+          <div className="space-y-2.5" aria-hidden="true">
+            <Skeleton className="h-14 w-full rounded-[8px]" />
+            <Skeleton className="h-48 w-full rounded-[12px]" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No repair requests found"
+            description="Create a structured repair request with your 6-digit PIN code to match KYC-verified specialists."
+            action={
+              <Button asChild size="sm">
+                <Link href="/customer/requests/new">Create repair request</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <DataTable
+            columns={COLUMNS}
+            data={filtered}
+            onRowClick={(row) => router.push(`/customer/requests/${row.id}`)}
+          />
+        )}
       </div>
     </WorkspaceShell>
   );

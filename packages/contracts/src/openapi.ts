@@ -73,6 +73,17 @@ import {
   TechnicianAvailabilityResponseSchema,
   TechnicianScheduleStateResponseSchema,
 } from './scheduling.js';
+import {
+  CancelRepairRequestSchema,
+  CreateRepairRequestSchema,
+  DeclineOpportunityRequestSchema,
+  RepairRequestAttachmentResponseSchema,
+  RepairRequestResponseSchema,
+  RepairRequestsListResponseSchema,
+  TechnicianOpportunitiesListResponseSchema,
+  TechnicianOpportunityResponseSchema,
+  UpdateRepairRequestSchema,
+} from './requests.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -1124,6 +1135,151 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Computed available IST slots',
         content: { 'application/json': { schema: TechnicianAvailabilityResponseSchema } },
+      },
+    },
+  });
+
+  // Repair Requests & Deterministic Matching
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/repair-requests',
+    tags: ['Repair Requests'],
+    summary: 'Create a customer repair request (optionally submitting for matching)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: CreateRepairRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Repair request created',
+        content: { 'application/json': { schema: RepairRequestResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/repair-requests',
+    tags: ['Repair Requests'],
+    summary: 'List repair requests owned by the authenticated customer',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Owned repair requests',
+        content: { 'application/json': { schema: RepairRequestsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/repair-requests/{requestId}',
+    tags: ['Repair Requests'],
+    summary: 'Get a customer-owned repair request by ID',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ requestId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Repair request details',
+        content: { 'application/json': { schema: RepairRequestResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/repair-requests/{requestId}',
+    tags: ['Repair Requests'],
+    summary: 'Update a DRAFT repair request with optimistic version check',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ requestId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: UpdateRepairRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated repair request',
+        content: { 'application/json': { schema: RepairRequestResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/repair-requests/{requestId}/photos',
+    tags: ['Repair Requests'],
+    summary: 'Attach an EXIF-stripped diagnostic photo (PNG/JPEG/WebP)',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ requestId: z.string().uuid() }) },
+    responses: {
+      201: {
+        description: 'Diagnostic photo attached',
+        content: { 'application/json': { schema: RepairRequestAttachmentResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/repair-requests/{requestId}/submit',
+    tags: ['Repair Requests'],
+    summary: 'Submit draft repair request and trigger deterministic matching',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ requestId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Request submitted and matched',
+        content: { 'application/json': { schema: RepairRequestResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/repair-requests/{requestId}/cancel',
+    tags: ['Repair Requests'],
+    summary: 'Cancel an open repair request',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ requestId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: CancelRepairRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Repair request cancelled',
+        content: { 'application/json': { schema: RepairRequestResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/technicians/me/opportunities',
+    tags: ['Technicians'],
+    summary: 'List matched repair opportunities with masked residential street addresses',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Masked opportunities inbox',
+        content: { 'application/json': { schema: TechnicianOpportunitiesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/technicians/me/opportunities/{candidateId}/decline',
+    tags: ['Technicians'],
+    summary: 'Decline an offered repair opportunity with a structured reason code',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ candidateId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: DeclineOpportunityRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Opportunity declined',
+        content: { 'application/json': { schema: TechnicianOpportunityResponseSchema } },
       },
     },
   });

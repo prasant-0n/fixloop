@@ -1,3 +1,4 @@
+import { Decimal } from 'decimal.js';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type {
   CreateServiceCategoryRequest,
@@ -51,14 +52,14 @@ export class CatalogueRepository {
       .from(services)
       .where(eq(services.isActive, true));
 
-    const stats = new Map<string, { minVisitFee: number; minSla: number; count: number }>();
+    const stats = new Map<string, { minVisitFee: Decimal; minSla: number; count: number }>();
     for (const s of activeServices) {
-      const fee = Number(s.defaultVisitFee);
+      const fee = new Decimal(s.defaultVisitFee);
       const curr = stats.get(s.categoryId);
       if (!curr) {
         stats.set(s.categoryId, { minVisitFee: fee, minSla: s.medianSlaMinutes, count: 1 });
       } else {
-        curr.minVisitFee = Math.min(curr.minVisitFee, fee);
+        curr.minVisitFee = Decimal.min(curr.minVisitFee, fee);
         curr.minSla = Math.min(curr.minSla, s.medianSlaMinutes);
         curr.count += 1;
       }

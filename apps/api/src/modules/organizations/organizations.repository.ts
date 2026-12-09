@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray } from 'drizzle-orm';
+import { ValidationError } from '@fixloop/shared-kernel';
 import type {
   AdminKycQueueItemDto,
   DocumentStatus,
@@ -440,14 +441,25 @@ export class OrganizationsRepository {
       requestId: string;
     },
   ): Promise<void> {
-    await tx
+    const [accepted] = await tx
       .update(organizationInvitations)
       .set({
         status: 'ACCEPTED',
         acceptedByUserId: params.userId,
         acceptedAt: new Date(),
       })
-      .where(eq(organizationInvitations.id, params.invitationId));
+      .where(
+        and(
+          eq(organizationInvitations.id, params.invitationId),
+          eq(organizationInvitations.status, 'PENDING'),
+          gt(organizationInvitations.expiresAt, new Date()),
+        ),
+      )
+      .returning({ id: organizationInvitations.id });
+
+    if (!accepted) {
+      throw new ValidationError('Invitation is invalid, already used, or expired');
+    }
 
     const existingMember = await this.findActiveMembership(
       tx,

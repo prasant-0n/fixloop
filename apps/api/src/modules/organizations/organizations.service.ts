@@ -343,6 +343,7 @@ export class OrganizationsService {
       uploadedByUserId: actor.userId,
       ownerUserId: actor.userId,
       organizationId: orgId,
+      stripMetadata: true,
     });
 
     const doc = await this.deps.repo.runInTx((tx) =>

@@ -1,13 +1,21 @@
-import { and, eq } from 'drizzle-orm';
+import crypto from 'node:crypto';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import { ForbiddenError, NotFoundError } from '@fixloop/shared-kernel';
 import type { ActorContext } from '../auth/auth.middleware.js';
 import type { Database } from '../db/client.js';
-import { fileObjects, organizationMembers } from '../db/schema/index.js';
+import {
+  fileObjects,
+  matchingCandidates,
+  organizationMembers,
+  repairRequestAttachments,
+  technicianProfiles,
+} from '../db/schema/index.js';
+import { stripImageMetadata } from './exif-stripper.js';
 import type { StoragePort } from './storage.port.js';
 import { type SupportedUploadKind, validateUploadedBinary } from './upload-validator.js';
 
-export type FileAccessScope = 'TECH_KYC' | 'ORG_KYC';
+export type FileAccessScope = 'TECH_KYC' | 'ORG_KYC' | 'REQUEST_PHOTO';
 
 export interface StoredFileRecord {
   id: string;
@@ -37,10 +45,11 @@ export class FileStorageService {
     uploadedByUserId: string;
     ownerUserId: string;
     organizationId?: string | null;
+    stripMetadata?: boolean;
   }): Promise<StoredFileRecord> {
     const allowedKinds = params.allowedKinds ?? ['PDF', 'PNG', 'JPEG', 'WEBP'];
-    const isPdf = params.claimedMimeType.toLowerCase().includes('pdf');
-    const maxBytes = isPdf ? this.maxDocBytes : Math.max(this.maxDocBytes, this.maxImageBytes);
+    const isDoc = params.accessScope !== 'REQUEST_PHOTO';
+    const maxBytes = isDoc ? this.maxDocBytes : this.maxImageBytes;
 
     const validated = validateUploadedBinary({
       buffer: params.buffer,
@@ -51,9 +60,16 @@ export class FileStorageService {
       keyPrefix: params.accessScope.toLowerCase(),
     });
 
+    const finalBuffer = params.stripMetadata
+      ? stripImageMetadata(params.buffer, validated.kind)
+      : params.buffer;
+    const finalSha256 = params.stripMetadata
+      ? crypto.createHash('sha256').update(finalBuffer).digest('hex')
+      : validated.sha256;
+
     await this.storage.putObject({
       key: validated.storageKey,
-      buffer: params.buffer,
+      buffer: finalBuffer,
     });
 
     try {
@@ -63,8 +79,8 @@ export class FileStorageService {
           storageKey: validated.storageKey,
           originalFilename: validated.sanitizedFilename,
           mimeType: validated.mimeType,
-          byteSize: validated.byteSize,
-          sha256: validated.sha256,
+          byteSize: finalBuffer.length,
+          sha256: finalSha256,
           uploadedByUserId: params.uploadedByUserId,
           ownerUserId: params.ownerUserId,
           organizationId: params.organizationId ?? null,
@@ -136,6 +152,31 @@ export class FileStorageService {
         authorized =
           Boolean(membership) &&
           (membership!.memberRole === 'OWNER' || membership!.memberRole === 'MANAGER');
+      }
+    } else if (fileRow.accessScope === 'REQUEST_PHOTO') {
+      if (
+        fileRow.ownerUserId === actor.userId ||
+        actor.permissions.includes('admin:dashboard:read')
+      ) {
+        authorized = true;
+      } else {
+        const [matched] = await this.db
+          .select({ id: matchingCandidates.id })
+          .from(repairRequestAttachments)
+          .innerJoin(
+            matchingCandidates,
+            eq(repairRequestAttachments.repairRequestId, matchingCandidates.repairRequestId),
+          )
+          .innerJoin(technicianProfiles, eq(matchingCandidates.technicianId, technicianProfiles.id))
+          .where(
+            and(
+              eq(repairRequestAttachments.fileId, fileRow.id),
+              eq(technicianProfiles.userId, actor.userId),
+              inArray(matchingCandidates.status, ['OFFERED', 'QUOTED']),
+            ),
+          )
+          .limit(1);
+        authorized = Boolean(matched);
       }
     } else {
       authorized = fileRow.ownerUserId === actor.userId;

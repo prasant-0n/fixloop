@@ -16,6 +16,7 @@ import {
   organizations,
   outboxEvents,
   providerServices,
+  repairRequests,
   roles,
   serviceCategories,
   technicianProfiles,
@@ -88,6 +89,7 @@ describe('Phase 4 Catalogue, Valkey Cache, Decimal Pricing, PIN Coverage & Zero-
   beforeEach(async () => {
     emailAdapter.sent.length = 0;
     smsAdapter.sent.length = 0;
+    await db.delete(repairRequests);
     await db.delete(providerServices);
     await db.delete(serviceCategories);
     await db.delete(outboxEvents);

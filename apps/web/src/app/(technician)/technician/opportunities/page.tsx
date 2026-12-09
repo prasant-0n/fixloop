@@ -1,82 +1,41 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Lock, MapPin } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import type { DeclineReasonCode, TechnicianOpportunityDto } from '@fixloop/contracts';
+import { Download, Inbox, Lock, MapPin } from 'lucide-react';
 import {
   Alert,
   Button,
   DataTable,
-  Input,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
   Label,
-  MoneyDisplay,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SkeletonSplitPane,
   StatusDot,
+  Textarea,
   type DataTableColumn,
 } from '@fixloop/ui';
 import { toast } from 'sonner';
 import { WorkspaceShell } from '@/components/workspace-shell';
+import { ApiClientError, apiRequest, downloadProtectedFile } from '@/lib/api-client';
 import { TECHNICIAN_NAV_GROUPS } from '@/lib/workspace-data';
 
-interface MaskedOpportunity {
-  id: string;
-  code: string;
-  category: string;
-  title: string;
-  locality: string;
-  pinCode: string;
-  preferredWindowIst: string;
-  quotesSubmitted: number;
-  symptomNote: string;
-}
-
-const OPPORTUNITIES: MaskedOpportunity[] = [
+const COLUMNS: DataTableColumn<TechnicianOpportunityDto>[] = [
   {
-    id: 'req-2044',
-    code: 'REQ-2044',
-    category: 'Home Appliance Repair',
-    title: 'Front-load washing machine drain pump stall',
-    locality: 'Indiranagar (address masked)',
-    pinCode: '560038',
-    preferredWindowIst: 'Today, 16:00 – 19:00 IST',
-    quotesSubmitted: 1,
-    symptomNote:
-      'Unit stalls before spin cycle with standing water and low hum from drain housing.',
-  },
-  {
-    id: 'req-2045',
-    code: 'REQ-2045',
-    category: 'Home Appliance Repair',
-    title: 'RO purifier membrane pressure drop',
-    locality: 'HSR Layout (address masked)',
-    pinCode: '560102',
-    preferredWindowIst: 'Tomorrow, 10:00 – 12:00 IST',
-    quotesSubmitted: 0,
-    symptomNote: 'TDS meter reads 190 ppm after filter stage; booster pump runs continuously.',
-  },
-  {
-    id: 'req-2046',
-    code: 'REQ-2046',
-    category: 'Home Electrical',
-    title: 'Ceiling fan regulator heat & 3-step hum',
-    locality: 'Koramangala (address masked)',
-    pinCode: '560034',
-    preferredWindowIst: 'Today, 17:30 – 19:00 IST',
-    quotesSubmitted: 2,
-    symptomNote: 'Modular step regulator smells warm at speed 2; light switch on same gang works.',
-  },
-];
-
-const COLUMNS: DataTableColumn<MaskedOpportunity>[] = [
-  {
-    accessorKey: 'code',
+    accessorKey: 'requestCode',
     header: 'Lead',
     cell: ({ row }) => (
       <span className="whitespace-nowrap font-mono text-xs font-medium tabular-nums">
-        {row.original.code}
+        {row.original.requestCode}
       </span>
     ),
   },
@@ -89,56 +48,104 @@ const COLUMNS: DataTableColumn<MaskedOpportunity>[] = [
           {row.original.title}
         </div>
         <div className="font-mono text-xs text-[var(--text-muted)]">
-          {row.original.locality} · PIN {row.original.pinCode}
+          {row.original.maskedLocality}
         </div>
       </div>
     ),
   },
   {
-    accessorKey: 'preferredWindowIst',
+    accessorKey: 'preferredDateIst',
     header: 'IST window',
     cell: ({ row }) => (
       <span className="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-        {row.original.preferredWindowIst}
+        {row.original.preferredDateIst} {row.original.preferredStartLocal}–
+        {row.original.preferredEndLocal}
       </span>
     ),
   },
   {
-    accessorKey: 'quotesSubmitted',
-    header: 'Quotes',
+    accessorKey: 'status',
+    header: 'Status',
     cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-        {row.original.quotesSubmitted} sent
-      </span>
+      <StatusDot
+        tone={
+          row.original.status === 'OFFERED'
+            ? 'accent'
+            : row.original.status === 'DECLINED'
+              ? 'danger'
+              : 'positive'
+        }
+      >
+        {row.original.status}
+      </StatusDot>
     ),
   },
 ];
 
 export default function TechnicianOpportunitiesPage() {
-  const [selectedId, setSelectedId] = useState(OPPORTUNITIES[0]!.id);
-  const [activeQuotesCount, setActiveQuotesCount] = useState(2);
-  const [visitFee, setVisitFee] = useState('300.00');
-  const [labourFee, setLabourFee] = useState('850.00');
-  const [partsCap, setPartsCap] = useState('950.00');
-  const [warrantyDays, setWarrantyDays] = useState('30');
-  const [validHours, setValidHours] = useState('6');
-  const [submitting, setSubmitting] = useState(false);
+  const [opportunities, setOpportunities] = useState<TechnicianOpportunityDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [reasonCode, setReasonCode] = useState<DeclineReasonCode>('OPPORTUNITY_DECLINED_CAPACITY');
+  const [declineNotes, setDeclineNotes] = useState('');
+  const [declining, setDeclining] = useState(false);
 
-  const selected = OPPORTUNITIES.find((item) => item.id === selectedId) ?? OPPORTUNITIES[0]!;
+  const loadOpportunities = useCallback(async () => {
+    setLoading(true);
+    try {
+      await apiRequest('/technicians/me');
+      const data = await apiRequest<{ opportunities: TechnicianOpportunityDto[] }>(
+        '/technicians/me/opportunities',
+      );
+      setOpportunities(data.opportunities);
+      if (data.opportunities.length > 0) {
+        setSelectedId((prev) =>
+          prev && data.opportunities.some((o) => o.candidateId === prev)
+            ? prev
+            : data.opportunities[0]!.candidateId,
+        );
+      } else {
+        setSelectedId(null);
+      }
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to load opportunities');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const totalInr = useMemo(() => {
-    const total = Number(visitFee || 0) + Number(labourFee || 0) + Number(partsCap || 0);
-    return Number.isFinite(total) ? total.toFixed(2) : '0.00';
-  }, [visitFee, labourFee, partsCap]);
+  useEffect(() => {
+    void loadOpportunities();
+  }, [loadOpportunities]);
 
-  const submitQuote = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (activeQuotesCount >= 10) return;
-    setSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setSubmitting(false);
-    setActiveQuotesCount((prev) => prev + 1);
-    toast.success(`Binding quote sent for ${selected.code} (INR ${totalInr})`);
+  const selected =
+    opportunities.find((item) => item.candidateId === selectedId) ?? opportunities[0] ?? null;
+
+  const activeCount = opportunities.filter(
+    (o) => o.status === 'OFFERED' || o.status === 'QUOTED',
+  ).length;
+
+  const submitDecline = async () => {
+    if (!selected) return;
+    setDeclining(true);
+    try {
+      await apiRequest(`/technicians/me/opportunities/${selected.candidateId}/decline`, {
+        method: 'POST',
+        body: JSON.stringify({
+          reasonCode,
+          notes: declineNotes.trim() || undefined,
+        }),
+      });
+      toast.success(`Opportunity ${selected.requestCode} declined`);
+      setDeclineOpen(false);
+      setDeclineNotes('');
+      await loadOpportunities();
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : 'Unable to decline opportunity');
+    } finally {
+      setDeclining(false);
+    }
   };
 
   return (
@@ -148,143 +155,189 @@ export default function TechnicianOpportunitiesPage() {
       requiredRoles={['TECHNICIAN']}
       navGroups={TECHNICIAN_NAV_GROUPS}
       headerMeta={
-        <StatusDot tone={activeQuotesCount >= 10 ? 'danger' : 'accent'}>
-          Active quotes: {activeQuotesCount} / 10
+        <StatusDot tone={activeCount >= 10 ? 'danger' : 'accent'}>
+          Active leads: {activeCount} / 10
         </StatusDot>
       }
     >
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-7">
-          <Alert tone="neutral">
-            <div className="flex items-center gap-2 text-xs">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
-              <span>
-                Customer phone and apartment/street lines are redacted until a customer accepts your
-                quotation.
-              </span>
-            </div>
-          </Alert>
+      {loading ? (
+        <SkeletonSplitPane />
+      ) : !selected ? (
+        <EmptyState
+          icon={Inbox}
+          title="No matched opportunities right now"
+          description="Approved KYC status, active trade skills, matching PIN coverage, and open IST slots are required to receive customer leads."
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <Alert tone="neutral">
+              <div className="flex items-center gap-2 text-xs">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
+                <span>
+                  Customer phone and residential street lines remain redacted until a customer
+                  confirms your quotation.
+                </span>
+              </div>
+            </Alert>
 
-          <DataTable
-            columns={COLUMNS}
-            data={OPPORTUNITIES}
-            onRowClick={(row) => setSelectedId(row.id)}
-            isRowSelected={(row) => row.id === selected.id}
-          />
+            <DataTable
+              columns={COLUMNS}
+              data={opportunities}
+              onRowClick={(row) => setSelectedId(row.candidateId)}
+              isRowSelected={(row) => row.candidateId === selected.candidateId}
+            />
+          </div>
+
+          <aside className="lg:col-span-5">
+            <div className="sticky top-20 space-y-5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+              <div className="border-b border-[var(--border-hairline)] pb-4">
+                <div className="flex items-center justify-between font-mono text-xs text-[var(--text-muted)]">
+                  <span>{selected.requestCode}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    PIN {selected.pincode}
+                  </span>
+                </div>
+                <h2 className="mt-1.5 text-sm font-medium text-[var(--text-primary)]">
+                  {selected.title}
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
+                  {selected.description}
+                </p>
+              </div>
+
+              <dl className="space-y-2.5 text-xs">
+                <div className="flex justify-between">
+                  <dt className="text-[var(--text-muted)]">Locality</dt>
+                  <dd className="text-[var(--text-primary)]">{selected.maskedLocality}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[var(--text-muted)]">Preferred IST window</dt>
+                  <dd className="font-mono tabular-nums text-[var(--text-primary)]">
+                    {selected.preferredDateIst} {selected.preferredStartLocal}–
+                    {selected.preferredEndLocal}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[var(--text-muted)]">Service</dt>
+                  <dd className="text-[var(--text-primary)]">{selected.serviceName}</dd>
+                </div>
+              </dl>
+
+              {selected.attachments.length > 0 && (
+                <div className="border-t border-[var(--border-hairline)] pt-4">
+                  <p className="text-xs font-medium text-[var(--text-primary)]">
+                    Diagnostic photos ({selected.attachments.length})
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {selected.attachments.map((att) => (
+                      <div
+                        key={att.id}
+                        className="flex items-center justify-between rounded-[6px] border border-[var(--border-hairline)] px-3 py-2 text-xs"
+                      >
+                        <span className="truncate font-mono text-[var(--text-secondary)]">
+                          {att.originalFilename}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Download ${att.originalFilename}`}
+                          onClick={() =>
+                            void downloadProtectedFile(
+                              att.downloadPath,
+                              att.originalFilename,
+                            ).catch(() => toast.error('Unable to download photo'))
+                          }
+                        >
+                          <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selected.status === 'OFFERED' && (
+                <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--border-hairline)] pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeclineOpen(true)}
+                  >
+                    Decline lead
+                  </Button>
+                  <StatusDot tone="accent">Quoting unlocks in Phase 7</StatusDot>
+                </div>
+              )}
+            </div>
+          </aside>
         </div>
+      )}
 
-        {/* Sticky Itemized Quote Builder */}
-        <aside className="lg:col-span-5">
-          <form
-            onSubmit={submitQuote}
-            className="sticky top-20 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
-          >
-            <div className="border-b border-[var(--border-hairline)] pb-4">
-              <div className="flex items-center justify-between font-mono text-xs text-[var(--text-muted)]">
-                <span>Quote builder · {selected.code}</span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  PIN {selected.pinCode}
-                </span>
-              </div>
-              <h2 className="mt-1.5 text-sm font-medium text-[var(--text-primary)]">
-                {selected.title}
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
-                {selected.symptomNote}
-              </p>
+      <Dialog open={declineOpen} onOpenChange={setDeclineOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Decline opportunity {selected?.requestCode}</DialogTitle>
+            <DialogDescription>
+              Select a structured reason code to free capacity for alternate technicians.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4 space-y-4">
+            <div className="space-y-1.5">
+              <Label>Structured reason</Label>
+              <Select
+                value={reasonCode}
+                onValueChange={(v) => setReasonCode(v as DeclineReasonCode)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="OPPORTUNITY_DECLINED_CAPACITY">
+                    OPPORTUNITY_DECLINED_CAPACITY
+                  </SelectItem>
+                  <SelectItem value="OPPORTUNITY_DECLINED_DISTANCE">
+                    OPPORTUNITY_DECLINED_DISTANCE
+                  </SelectItem>
+                  <SelectItem value="OPPORTUNITY_DECLINED_SCOPE">
+                    OPPORTUNITY_DECLINED_SCOPE
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-
-            <div className="mt-4 space-y-3">
-              <div className="grid grid-cols-2 items-center gap-3">
-                <Label htmlFor="q-visit">Inspection / visit (INR)</Label>
-                <Input
-                  id="q-visit"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={visitFee}
-                  onChange={(e) => setVisitFee(e.target.value)}
-                  className="text-right font-mono tabular-nums"
-                />
-              </div>
-              <div className="grid grid-cols-2 items-center gap-3">
-                <Label htmlFor="q-labour">Service labour (INR)</Label>
-                <Input
-                  id="q-labour"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={labourFee}
-                  onChange={(e) => setLabourFee(e.target.value)}
-                  className="text-right font-mono tabular-nums"
-                />
-              </div>
-              <div className="grid grid-cols-2 items-center gap-3">
-                <Label htmlFor="q-parts">Parts allowance cap (INR)</Label>
-                <Input
-                  id="q-parts"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={partsCap}
-                  onChange={(e) => setPartsCap(e.target.value)}
-                  className="text-right font-mono tabular-nums"
-                />
-              </div>
-
-              <div className="flex items-center justify-between border-y border-[var(--border-hairline)] py-3">
-                <span className="text-xs font-medium text-[var(--text-primary)]">
-                  Binding quote total
-                </span>
-                <MoneyDisplay amount={totalInr} size="lg" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label>Warranty norm</Label>
-                  <Select value={warrantyDays} onValueChange={setWarrantyDays}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="15">15 days workmanship</SelectItem>
-                      <SelectItem value="30">30 days workmanship</SelectItem>
-                      <SelectItem value="45">45 days workmanship</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Quote validity</Label>
-                  <Select value={validHours} onValueChange={setValidHours}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="4">4 hours (IST)</SelectItem>
-                      <SelectItem value="6">6 hours (IST)</SelectItem>
-                      <SelectItem value="12">12 hours (IST)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="decline-notes">Note (optional)</Label>
+              <Textarea
+                id="decline-notes"
+                value={declineNotes}
+                onChange={(e) => setDeclineNotes(e.target.value)}
+                placeholder="Optional note for ops analytics..."
+              />
             </div>
-
-            <Button
-              type="submit"
-              size="lg"
-              className="mt-5 w-full"
-              disabled={submitting || activeQuotesCount >= 10}
-            >
-              {activeQuotesCount >= 10
-                ? '10 / 10 active quote limit reached'
-                : submitting
-                  ? 'Sending binding quote...'
-                  : 'Send itemized INR quote'}
-            </Button>
-          </form>
-        </aside>
-      </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={declining}
+                onClick={() => setDeclineOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={declining}
+                onClick={() => void submitDecline()}
+              >
+                {declining ? 'Declining...' : 'Confirm decline'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </WorkspaceShell>
   );
 }

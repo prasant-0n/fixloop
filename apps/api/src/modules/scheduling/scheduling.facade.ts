@@ -1,8 +1,16 @@
-import { computeAvailableSlots, isIntervalWithinAvailability } from './scheduling.engine.js';
+import {
+  computeAvailableSlots,
+  isIntervalWithinAvailability,
+  istDateTimeToUtc,
+} from './scheduling.engine.js';
 import type { SchedulingRepository } from './scheduling.repository.js';
 
 export class SchedulingFacade {
   constructor(private readonly repo: SchedulingRepository) {}
+
+  toIstUtcInstant(dateIst: string, hhmm: string): Date {
+    return istDateTimeToUtc(dateIst, hhmm);
+  }
 
   async isTechnicianAvailableForInterval(params: {
     technicianId: string;

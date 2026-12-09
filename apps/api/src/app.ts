@@ -37,6 +37,7 @@ import { IamService } from './modules/iam/iam.service.js';
 import { IamController } from './modules/iam/iam.controller.js';
 import { createIamRouters } from './modules/iam/iam.routes.js';
 import { CustomersRepository } from './modules/customers/customers.repository.js';
+import { CustomersFacade } from './modules/customers/customers.facade.js';
 import { CustomersService } from './modules/customers/customers.service.js';
 import { CustomersController } from './modules/customers/customers.controller.js';
 import { createCustomersRouter } from './modules/customers/customers.routes.js';
@@ -51,13 +52,19 @@ import { TechniciansService } from './modules/technicians/technicians.service.js
 import { TechniciansController } from './modules/technicians/technicians.controller.js';
 import { createTechniciansRouters } from './modules/technicians/technicians.routes.js';
 import { SchedulingRepository } from './modules/scheduling/scheduling.repository.js';
+import { SchedulingFacade } from './modules/scheduling/scheduling.facade.js';
 import { SchedulingService } from './modules/scheduling/scheduling.service.js';
 import { SchedulingController } from './modules/scheduling/scheduling.controller.js';
 import { createSchedulingRouter } from './modules/scheduling/scheduling.routes.js';
 import { CatalogueRepository } from './modules/catalogue/catalogue.repository.js';
+import { CatalogueFacade } from './modules/catalogue/catalogue.facade.js';
 import { CatalogueService } from './modules/catalogue/catalogue.service.js';
 import { CatalogueController } from './modules/catalogue/catalogue.controller.js';
 import { createCatalogueRouters } from './modules/catalogue/catalogue.routes.js';
+import { RequestsRepository } from './modules/requests/requests.repository.js';
+import { RequestsService } from './modules/requests/requests.service.js';
+import { RequestsController } from './modules/requests/requests.controller.js';
+import { createRequestsRouters } from './modules/requests/requests.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -189,6 +196,7 @@ export function createApp(deps: AppDependencies): Express {
     });
 
     const customersRepo = new CustomersRepository(deps.db);
+    const customersFacade = new CustomersFacade(customersRepo);
     const customersService = new CustomersService(customersRepo);
     const customersController = new CustomersController(customersService);
     const customersRouter = createCustomersRouter(customersController, authenticate);
@@ -226,6 +234,7 @@ export function createApp(deps: AppDependencies): Express {
     });
 
     const schedulingRepo = new SchedulingRepository(deps.db);
+    const schedulingFacade = new SchedulingFacade(schedulingRepo);
     const schedulingService = new SchedulingService({
       repo: schedulingRepo,
       techniciansFacade,
@@ -239,6 +248,7 @@ export function createApp(deps: AppDependencies): Express {
     const filesRouter = createFilesRouter(fileStorageService, authenticate);
 
     const catalogueRepo = new CatalogueRepository(deps.db);
+    const catalogueFacade = new CatalogueFacade(catalogueRepo);
     const catalogueService = new CatalogueService({
       repo: catalogueRepo,
       organizationsFacade,
@@ -252,14 +262,32 @@ export function createApp(deps: AppDependencies): Express {
         authenticate,
       });
 
+    const requestsRepo = new RequestsRepository(deps.db);
+    const requestsService = new RequestsService({
+      repo: requestsRepo,
+      customersFacade,
+      catalogueFacade,
+      schedulingFacade,
+      techniciansFacade,
+      fileStorageService,
+    });
+    const requestsController = new RequestsController(requestsService);
+    const { repairRequestsRouter, technicianOpportunitiesRouter } = createRequestsRouters({
+      controller: requestsController,
+      authenticate,
+      maxImageUploadBytes: deps.env.MAX_IMAGE_UPLOAD_BYTES,
+    });
+
     v1.use('/auth', authRouter);
     v1.use('/admin/users', adminUsersRouter);
     v1.use('/admin/verification', adminVerificationRouter);
     v1.use('/admin/service-categories', adminCategoriesRouter);
     v1.use('/admin/services', adminServicesRouter);
     v1.use('/customer', customersRouter);
+    v1.use('/repair-requests', repairRequestsRouter);
     v1.use('/organizations', orgServicesRouter);
     v1.use('/organizations', organizationsRouter);
+    v1.use('/technicians', technicianOpportunitiesRouter);
     v1.use('/technicians', schedulingRouter);
     v1.use('/technicians', techniciansRouter);
     v1.use('/files', filesRouter);

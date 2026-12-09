@@ -162,7 +162,26 @@ export default function ProviderServicesPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Catalog service</Label>
-                  <Select value={selectedServiceId} onValueChange={setSelectedServiceId}>
+                  <Select
+                    value={selectedServiceId}
+                    onValueChange={(value) => {
+                      setSelectedServiceId(value);
+                      const existingOffering = offerings.find((off) => off.serviceId === value);
+                      if (existingOffering) {
+                        setPricingType(existingOffering.pricingType);
+                        setVisitFeeInr(existingOffering.visitFeeInr);
+                        if (existingOffering.basePriceInr) {
+                          setBasePriceInr(existingOffering.basePriceInr);
+                        }
+                        return;
+                      }
+                      const svc = catalogServices.find((s) => s.id === value);
+                      if (svc) {
+                        setVisitFeeInr(svc.defaultVisitFee);
+                        setBasePriceInr(svc.minEstimateInr);
+                      }
+                    }}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Choose service" />
                     </SelectTrigger>

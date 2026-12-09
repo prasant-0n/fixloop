@@ -150,6 +150,7 @@ export class TechniciansService {
       accessScope: 'TECH_KYC',
       uploadedByUserId: actor.userId,
       ownerUserId: actor.userId,
+      stripMetadata: true,
     });
 
     const doc = await this.deps.repo.runInTx((tx) =>
