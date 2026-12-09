@@ -147,6 +147,18 @@ import {
   UserReportResponseSchema,
   UserReportsListResponseSchema,
 } from './trust.js';
+import {
+  AdminDashboardResponseSchema,
+  AdminOpsQueuesResponseSchema,
+  AuditLogsListResponseSchema,
+  DecideFraudFlagRequestSchema,
+  FraudFlagResponseSchema,
+  FraudFlagsListResponseSchema,
+  RetryFailedJobRequestSchema,
+  SystemPoliciesListResponseSchema,
+  SystemPolicyResponseSchema,
+  UpdateSystemPolicyRequestSchema,
+} from './admin-ops.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -2357,6 +2369,140 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Updated report decision',
         content: { 'application/json': { schema: UserReportResponseSchema } },
+      },
+    },
+  });
+
+  // ── Phase 11: Trust, Safety & Admin Governance ──
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/dashboard',
+    tags: ['Admin Ops'],
+    summary: 'Fetch real-time operational control center KPIs and exception priorities',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Admin operational dashboard summary',
+        content: { 'application/json': { schema: AdminDashboardResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/ops/queues',
+    tags: ['Admin Ops'],
+    summary: 'List unassigned bookings, overdue execution jobs, no-shows, and DLQ/failed jobs',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Operational exception queues',
+        content: { 'application/json': { schema: AdminOpsQueuesResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/queues/failed-jobs/{eventId}/retry',
+    tags: ['Admin Ops'],
+    summary: 'Safely re-queue a failed outbox/worker event with mandatory audit reason',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ eventId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: RetryFailedJobRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Failed job queued for retry',
+        content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/policies',
+    tags: ['Admin Governance'],
+    summary: 'List current system operating policies',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Current system policies',
+        content: { 'application/json': { schema: SystemPoliciesListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/admin/policies/{policyKey}',
+    tags: ['Admin Governance'],
+    summary: 'Create new versioned system policy revision with mandatory audit reason',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ policyKey: z.string().min(2).max(80) }),
+      body: { content: { 'application/json': { schema: UpdateSystemPolicyRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Policy updated with new version snapshot',
+        content: { 'application/json': { schema: SystemPolicyResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/audit-logs',
+    tags: ['Admin Governance'],
+    summary: 'Query immutable audit logs with cursor pagination and PII masking',
+    security: [{ bearerAuth: [] }],
+    request: {
+      query: z.object({
+        cursor: z.string().optional(),
+        limit: z.string().optional(),
+        entityType: z.string().optional(),
+        q: z.string().optional(),
+      }),
+    },
+    responses: {
+      200: {
+        description: 'Paginated audit log entries',
+        content: { 'application/json': { schema: AuditLogsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/fraud-flags',
+    tags: ['Trust & Safety'],
+    summary: 'Run deterministic anti-abuse rules and return open/historical fraud flags',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Fraud and anomaly flags list',
+        content: { 'application/json': { schema: FraudFlagsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/fraud-flags/{flagId}/decision',
+    tags: ['Trust & Safety'],
+    summary: 'Resolve or restrict account from a deterministic fraud flag with audit trail',
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: z.object({ flagId: z.string().uuid() }),
+      body: { content: { 'application/json': { schema: DecideFraudFlagRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Updated fraud flag decision',
+        content: { 'application/json': { schema: FraudFlagResponseSchema } },
       },
     },
   });

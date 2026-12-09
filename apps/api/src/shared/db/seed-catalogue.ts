@@ -241,6 +241,20 @@ export async function seedCatalogueCatalog(db: Database): Promise<void> {
         },
         isCurrent: true,
       },
+      {
+        policyKey: 'OPERATIONAL_GUARDRAILS',
+        version: 1,
+        title: 'Runtime operational SLA & anti-abuse thresholds',
+        rules: {
+          assignmentSlaMins: 120,
+          maxOpenQuotesPerTechnician: 10,
+          freeCancellationCutoffHours: 2,
+          authFailureAlertThreshold: 5,
+          spamRequestHourlyThreshold: 5,
+          repeatedFailureThreshold: 3,
+        },
+        isCurrent: true,
+      },
     ])
     .onConflictDoNothing();
 }

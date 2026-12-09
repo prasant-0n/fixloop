@@ -1,7 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { AuditLogEntryDto } from '@fixloop/contracts';
 import {
+  Alert,
+  Button,
   DataTable,
   Input,
   Sheet,
@@ -10,73 +13,31 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  SkeletonSplitPane,
   type DataTableColumn,
 } from '@fixloop/ui';
 import { WorkspaceShell } from '@/components/workspace-shell';
+import { ApiClientError, apiRequest } from '@/lib/api-client';
 import { ADMIN_NAV_GROUPS } from '@/lib/workspace-data';
 
-interface AuditRow {
-  id: string;
-  timestampIst: string;
-  actor: string;
-  action: string;
-  entity: string;
-  reason: string;
-  diffBefore: string;
-  diffAfter: string;
+function formatIst(iso: string): string {
+  return new Date(iso).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
-const AUDIT_LOGS: AuditRow[] = [
+const COLUMNS: DataTableColumn<AuditLogEntryDto>[] = [
   {
-    id: 'AUD-704',
-    timestampIst: '05 Dec 2026, 14:48 IST',
-    actor: 'karthik.r@coolcare.in (TECH-318)',
-    action: 'change_order.proposed',
-    entity: 'booking/BKG-8814',
-    reason: 'Measured 2.4uF open run capacitor during condenser test',
-    diffBefore: '{ "effectiveCapInr": "2200.00", "changeOrders": [] }',
-    diffAfter:
-      '{ "effectiveCapInr": "2200.00", "pendingChangeOrders": [{ "code": "CO-104", "deltaInr": "450.00" }] }',
-  },
-  {
-    id: 'AUD-701',
-    timestampIst: '05 Dec 2026, 11:48 IST',
-    actor: 'ananya.nair@example.in (CUSTOMER)',
-    action: 'quote.accepted_and_slot_locked',
-    entity: 'booking/BKG-8814',
-    reason: 'Customer accepted QUO-918 with PostgreSQL slot lock',
-    diffBefore: '{ "requestStatus": "QUOTED", "addressVisibleToProvider": false }',
-    diffAfter:
-      '{ "requestStatus": "BOOKED", "addressVisibleToProvider": true, "slot": "14:30-16:00 IST" }',
-  },
-  {
-    id: 'AUD-692',
-    timestampIst: '05 Dec 2026, 09:50 IST',
-    actor: 'ops.admin@fixloop.in (ADMIN)',
-    action: 'kyc.resubmit_requested',
-    entity: 'kyc/APP-894',
-    reason: 'TRADE_CERT_UNREADABLE: Corner registration number clipped in scan',
-    diffBefore: '{ "kycStatus": "PENDING_REVIEW" }',
-    diffAfter: '{ "kycStatus": "RESUBMIT_REQUIRED", "reasonCode": "TRADE_CERT_UNREADABLE" }',
-  },
-];
-
-const COLUMNS: DataTableColumn<AuditRow>[] = [
-  {
-    accessorKey: 'id',
-    header: 'Audit ID',
-    cell: ({ row }) => (
-      <span className="whitespace-nowrap font-mono text-xs font-medium tabular-nums">
-        {row.original.id}
-      </span>
-    ),
-  },
-  {
-    accessorKey: 'timestampIst',
+    accessorKey: 'createdAt',
     header: 'Timestamp (IST)',
     cell: ({ row }) => (
       <span className="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-        {row.original.timestampIst}
+        {formatIst(row.original.createdAt)}
       </span>
     ),
   },
@@ -84,50 +45,122 @@ const COLUMNS: DataTableColumn<AuditRow>[] = [
     accessorKey: 'action',
     header: 'Action',
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-[var(--accent-primary)]">{row.original.action}</span>
+      <span className="font-mono text-xs font-medium text-[var(--accent-primary)]">
+        {row.original.action}
+      </span>
     ),
   },
   {
-    accessorKey: 'entity',
+    accessorKey: 'entityType',
     header: 'Entity',
     cell: ({ row }) => (
-      <span className="font-mono text-xs text-[var(--text-primary)]">{row.original.entity}</span>
+      <span className="font-mono text-xs text-[var(--text-primary)]">
+        {row.original.entityType}/{row.original.entityId.slice(0, 12)}
+      </span>
     ),
   },
   {
-    accessorKey: 'actor',
+    accessorKey: 'actorDisplay',
     header: 'Actor',
   },
 ];
 
 export default function AdminAuditLogPage() {
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<AuditRow | null>(null);
+  const [entries, setEntries] = useState<AuditLogEntryDto[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<AuditLogEntryDto | null>(null);
 
-  const filtered = AUDIT_LOGS.filter(
-    (item) =>
-      item.action.toLowerCase().includes(query.toLowerCase()) ||
-      item.entity.toLowerCase().includes(query.toLowerCase()) ||
-      item.actor.toLowerCase().includes(query.toLowerCase()),
-  );
+  const loadLogs = useCallback(async (searchQuery: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const qs = new URLSearchParams({ limit: '30' });
+      if (searchQuery.trim()) qs.set('q', searchQuery.trim());
+      const res = await apiRequest<{ entries: AuditLogEntryDto[]; nextCursor: string | null }>(
+        `/admin/audit-logs?${qs.toString()}`,
+      );
+      setEntries(res.entries);
+      setNextCursor(res.nextCursor);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load audit logs');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLogs('');
+  }, [loadLogs]);
+
+  const handleLoadMore = async () => {
+    if (!nextCursor) return;
+    setLoadingMore(true);
+    try {
+      const qs = new URLSearchParams({ limit: '30', cursor: nextCursor });
+      if (query.trim()) qs.set('q', query.trim());
+      const res = await apiRequest<{ entries: AuditLogEntryDto[]; nextCursor: string | null }>(
+        `/admin/audit-logs?${qs.toString()}`,
+      );
+      setEntries((prev) => [...prev, ...res.entries]);
+      setNextCursor(res.nextCursor);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to paginate audit logs');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <WorkspaceShell
       title="Immutable audit log"
-      subtitle="Traceable before/after JSON snapshots across IAM, KYC, quotes, and bookings"
-      requiredRoles={['ADMIN', 'SUPER_ADMIN']}
+      subtitle="Traceable before/after JSON snapshots across IAM, KYC, policies, disputes, and queue retries"
+      requiredRoles={['ADMIN', 'SUPER_ADMIN', 'MODERATOR', 'SUPPORT_AGENT']}
       navGroups={ADMIN_NAV_GROUPS}
     >
+      {error && <Alert tone="danger">{error}</Alert>}
+
       <div className="space-y-4">
-        <div className="max-w-md">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loadLogs(query);
+          }}
+          className="flex max-w-lg gap-2"
+        >
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by action, entity, or actor..."
+            placeholder="Search by action, entity type, entity ID, or reason..."
           />
-        </div>
+          <Button type="submit" size="sm" variant="outline">
+            Search
+          </Button>
+        </form>
 
-        <DataTable columns={COLUMNS} data={filtered} onRowClick={(row) => setSelected(row)} />
+        {loading ? (
+          <SkeletonSplitPane />
+        ) : (
+          <>
+            <DataTable columns={COLUMNS} data={entries} onRowClick={(row) => setSelected(row)} />
+            {nextCursor && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={loadingMore}
+                  onClick={() => void handleLoadMore()}
+                >
+                  {loadingMore ? 'Loading...' : 'Load older audit entries'}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       <Sheet open={selected !== null} onOpenChange={(o) => !o && setSelected(null)}>
@@ -135,28 +168,34 @@ export default function AdminAuditLogPage() {
           {selected && (
             <>
               <SheetHeader>
-                <SheetTitle>
-                  {selected.id} · {selected.action}
-                </SheetTitle>
+                <SheetTitle>{selected.action}</SheetTitle>
                 <SheetDescription>
-                  {selected.timestampIst} · {selected.actor}
+                  {formatIst(selected.createdAt)} IST · {selected.actorDisplay}
                 </SheetDescription>
               </SheetHeader>
               <SheetBody className="space-y-4">
                 <div>
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">Correlation ID</p>
+                  <p className="mt-1 font-mono text-xs text-[var(--text-primary)]">
+                    {selected.requestId}
+                  </p>
+                </div>
+                <div>
                   <p className="text-xs font-medium text-[var(--text-secondary)]">Audit reason</p>
-                  <p className="mt-1 text-sm text-[var(--text-primary)]">{selected.reason}</p>
+                  <p className="mt-1 text-sm text-[var(--text-primary)]">
+                    {selected.reason ?? '—'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-[var(--text-secondary)]">Before state</p>
                   <pre className="mt-1.5 overflow-x-auto rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 font-mono text-xs text-[var(--text-secondary)]">
-                    {selected.diffBefore}
+                    {JSON.stringify(selected.oldValue, null, 2)}
                   </pre>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-[var(--text-secondary)]">After state</p>
                   <pre className="mt-1.5 overflow-x-auto rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
-                    {selected.diffAfter}
+                    {JSON.stringify(selected.newValue, null, 2)}
                   </pre>
                 </div>
               </SheetBody>

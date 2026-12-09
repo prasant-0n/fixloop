@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -260,5 +261,33 @@ export const userBlocks = pgTable(
     index('user_blocks_active_blocker_idx')
       .on(table.blockerUserId, table.blockedUserId)
       .where(sql`${table.isActive} = true`),
+  ],
+);
+
+export const fraudFlags = pgTable(
+  'fraud_flags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleKey: varchar('rule_key', { length: 64 }).notNull(),
+    severity: varchar('severity', { length: 16 }).notNull().default('MEDIUM'),
+    subjectUserId: uuid('subject_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    evidenceSummary: text('evidence_summary').notNull(),
+    metrics: jsonb('metrics').$type<Record<string, unknown>>().notNull(),
+    status: varchar('status', { length: 24 }).notNull().default('OPEN'),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    decisionNote: text('decision_note'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('fraud_flags_open_rule_user_unique_idx')
+      .on(table.ruleKey, table.subjectUserId)
+      .where(sql`${table.status} = 'OPEN'`),
+    index('fraud_flags_status_created_idx').on(table.status, table.createdAt),
   ],
 );

@@ -84,6 +84,10 @@ import { TrustFacade } from './modules/trust/trust.facade.js';
 import { TrustService } from './modules/trust/trust.service.js';
 import { TrustController } from './modules/trust/trust.controller.js';
 import { createTrustRouters } from './modules/trust/trust.routes.js';
+import { AdminRepository } from './modules/admin/admin.repository.js';
+import { AdminService } from './modules/admin/admin.service.js';
+import { AdminController } from './modules/admin/admin.controller.js';
+import { createAdminOpsRouter } from './modules/admin/admin.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -365,11 +369,20 @@ export function createApp(deps: AppDependencies): Express {
       db: deps.db,
     });
 
+    const adminRepo = new AdminRepository(deps.db);
+    const adminService = new AdminService(adminRepo);
+    const adminController = new AdminController(adminService);
+    const adminOpsRouter = createAdminOpsRouter({
+      controller: adminController,
+      authenticate,
+    });
+
     v1.use('/auth', authRouter);
     v1.use('/admin/users', adminUsersRouter);
     v1.use('/admin/verification', adminVerificationRouter);
     v1.use('/admin/service-categories', adminCategoriesRouter);
     v1.use('/admin/services', adminServicesRouter);
+    v1.use('/admin', adminOpsRouter);
     v1.use('/customer', customersRouter);
     v1.use('/repair-requests', requestQuotationsRouter);
     v1.use('/repair-requests', repairRequestsRouter);

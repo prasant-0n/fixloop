@@ -26584,4 +26584,934 @@ paths:
                   - message
                   - data
                   - meta
+  /api/v1/admin/dashboard:
+    get:
+      tags:
+        - Admin Ops
+      summary: Fetch real-time operational control center KPIs and exception priorities
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Admin operational dashboard summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      counts:
+                        type: object
+                        properties:
+                          pendingKycCount:
+                            type: integer
+                            minimum: 0
+                          unassignedExceptionsCount:
+                            type: integer
+                            minimum: 0
+                          overdueJobsCount:
+                            type: integer
+                            minimum: 0
+                          noShowExceptionsCount:
+                            type: integer
+                            minimum: 0
+                          openDisputesCount:
+                            type: integer
+                            minimum: 0
+                          openSupportTicketsCount:
+                            type: integer
+                            minimum: 0
+                          failedJobsCount:
+                            type: integer
+                            minimum: 0
+                          openFraudFlagsCount:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - pendingKycCount
+                          - unassignedExceptionsCount
+                          - overdueJobsCount
+                          - noShowExceptionsCount
+                          - openDisputesCount
+                          - openSupportTicketsCount
+                          - failedJobsCount
+                          - openFraudFlagsCount
+                      priorityItems:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            code:
+                              type: string
+                            queue:
+                              type: string
+                            title:
+                              type: string
+                            detail:
+                              type: string
+                            severity:
+                              type: string
+                              enum:
+                                - INFO
+                                - WARNING
+                                - CRITICAL
+                            href:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - queue
+                            - title
+                            - detail
+                            - severity
+                            - href
+                            - createdAt
+                      dailyActivity:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            day:
+                              type: string
+                            bookings:
+                              type: integer
+                              minimum: 0
+                            disputes:
+                              type: integer
+                              minimum: 0
+                          required:
+                            - day
+                            - bookings
+                            - disputes
+                    required:
+                      - counts
+                      - priorityItems
+                      - dailyActivity
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/ops/queues:
+    get:
+      tags:
+        - Admin Ops
+      summary: List unassigned bookings, overdue execution jobs, no-shows, and
+        DLQ/failed jobs
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Operational exception queues
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      exceptions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            code:
+                              type: string
+                            bucket:
+                              type: string
+                              enum:
+                                - unassigned
+                                - overdue
+                                - noshow
+                                - dlq
+                            title:
+                              type: string
+                            detail:
+                              type: string
+                            status:
+                              type: string
+                            entityId:
+                              type: string
+                            retryable:
+                              type: boolean
+                            payload:
+                              type: object
+                              additionalProperties: {}
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - code
+                            - bucket
+                            - title
+                            - detail
+                            - status
+                            - entityId
+                            - retryable
+                            - payload
+                            - createdAt
+                    required:
+                      - exceptions
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/queues/failed-jobs/{eventId}/retry:
+    post:
+      tags:
+        - Admin Ops
+      summary: Safely re-queue a failed outbox/worker event with mandatory audit reason
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: eventId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - reason
+      responses:
+        "200":
+          description: Failed job queued for retry
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/policies:
+    get:
+      tags:
+        - Admin Governance
+      summary: List current system operating policies
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current system policies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      policies:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            policyKey:
+                              type: string
+                            version:
+                              type: integer
+                              minimum: 1
+                            title:
+                              type: string
+                            rules:
+                              type: object
+                              additionalProperties: {}
+                            isCurrent:
+                              type: boolean
+                            effectiveFrom:
+                              type: string
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - policyKey
+                            - version
+                            - title
+                            - rules
+                            - isCurrent
+                            - effectiveFrom
+                            - createdAt
+                    required:
+                      - policies
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/policies/{policyKey}:
+    patch:
+      tags:
+        - Admin Governance
+      summary: Create new versioned system policy revision with mandatory audit reason
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            minLength: 2
+            maxLength: 80
+          required: true
+          name: policyKey
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 3
+                  maxLength: 160
+                rules:
+                  type: object
+                  additionalProperties: {}
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - rules
+                - reason
+      responses:
+        "200":
+          description: Policy updated with new version snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      policyKey:
+                        type: string
+                      version:
+                        type: integer
+                        minimum: 1
+                      title:
+                        type: string
+                      rules:
+                        type: object
+                        additionalProperties: {}
+                      isCurrent:
+                        type: boolean
+                      effectiveFrom:
+                        type: string
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - policyKey
+                      - version
+                      - title
+                      - rules
+                      - isCurrent
+                      - effectiveFrom
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/audit-logs:
+    get:
+      tags:
+        - Admin Governance
+      summary: Query immutable audit logs with cursor pagination and PII masking
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+          required: false
+          name: cursor
+          in: query
+        - schema:
+            type: string
+          required: false
+          name: limit
+          in: query
+        - schema:
+            type: string
+          required: false
+          name: entityType
+          in: query
+        - schema:
+            type: string
+          required: false
+          name: q
+          in: query
+      responses:
+        "200":
+          description: Paginated audit log entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      entries:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            actorUserId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            actorDisplay:
+                              type: string
+                            actorRole:
+                              type:
+                                - string
+                                - "null"
+                            action:
+                              type: string
+                            entityType:
+                              type: string
+                            entityId:
+                              type: string
+                            requestId:
+                              type: string
+                            reason:
+                              type:
+                                - string
+                                - "null"
+                            oldValue: {}
+                            newValue: {}
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - actorUserId
+                            - actorDisplay
+                            - actorRole
+                            - action
+                            - entityType
+                            - entityId
+                            - requestId
+                            - reason
+                            - createdAt
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - entries
+                      - nextCursor
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/fraud-flags:
+    get:
+      tags:
+        - Trust & Safety
+      summary: Run deterministic anti-abuse rules and return open/historical fraud flags
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Fraud and anomaly flags list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      flags:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            ruleKey:
+                              type: string
+                              enum:
+                                - EXCESSIVE_AUTH_FAILURES
+                                - REPEATED_BOOKING_FAILURE
+                                - SPAM_REQUEST_BURST
+                                - SUSPICIOUS_REVIEW_PATTERN
+                            severity:
+                              type: string
+                              enum:
+                                - LOW
+                                - MEDIUM
+                                - HIGH
+                            subjectUserId:
+                              type: string
+                              format: uuid
+                            subjectUserDisplay:
+                              type: string
+                            evidenceSummary:
+                              type: string
+                            metrics:
+                              type: object
+                              additionalProperties: {}
+                            status:
+                              type: string
+                              enum:
+                                - OPEN
+                                - CONFIRMED
+                                - DISMISSED
+                                - ACCOUNT_RESTRICTED
+                            decisionNote:
+                              type:
+                                - string
+                                - "null"
+                            reviewedAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - ruleKey
+                            - severity
+                            - subjectUserId
+                            - subjectUserDisplay
+                            - evidenceSummary
+                            - metrics
+                            - status
+                            - decisionNote
+                            - reviewedAt
+                            - createdAt
+                            - updatedAt
+                    required:
+                      - flags
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/admin/fraud-flags/{flagId}/decision:
+    post:
+      tags:
+        - Trust & Safety
+      summary: Resolve or restrict account from a deterministic fraud flag with audit
+        trail
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: flagId
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - CONFIRMED
+                    - DISMISSED
+                    - ACCOUNT_RESTRICTED
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - status
+                - reason
+      responses:
+        "200":
+          description: Updated fraud flag decision
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      ruleKey:
+                        type: string
+                        enum:
+                          - EXCESSIVE_AUTH_FAILURES
+                          - REPEATED_BOOKING_FAILURE
+                          - SPAM_REQUEST_BURST
+                          - SUSPICIOUS_REVIEW_PATTERN
+                      severity:
+                        type: string
+                        enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                      subjectUserId:
+                        type: string
+                        format: uuid
+                      subjectUserDisplay:
+                        type: string
+                      evidenceSummary:
+                        type: string
+                      metrics:
+                        type: object
+                        additionalProperties: {}
+                      status:
+                        type: string
+                        enum:
+                          - OPEN
+                          - CONFIRMED
+                          - DISMISSED
+                          - ACCOUNT_RESTRICTED
+                      decisionNote:
+                        type:
+                          - string
+                          - "null"
+                      reviewedAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - ruleKey
+                      - severity
+                      - subjectUserId
+                      - subjectUserDisplay
+                      - evidenceSummary
+                      - metrics
+                      - status
+                      - decisionNote
+                      - reviewedAt
+                      - createdAt
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}
