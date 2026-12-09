@@ -111,6 +111,16 @@ import {
   StartBookingJobRequestSchema,
   SubmitCompletionRequestSchema,
 } from './bookings.js';
+import {
+  AccountDeletionResponseSchema,
+  DataExportJobResponseSchema,
+  DataExportJobsListResponseSchema,
+  NotificationPreferencesResponseSchema,
+  NotificationResponseSchema,
+  NotificationsListResponseSchema,
+  RequestAccountDeletionSchema,
+  UpdateNotificationPreferencesRequestSchema,
+} from './notifications.js';
 
 export interface OpenApiDocument {
   openapi: string;
@@ -1758,6 +1768,143 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: {
         description: 'Warranty snapshot terms',
         content: { 'application/json': { schema: BookingWarrantyResponseSchema } },
+      },
+    },
+  });
+
+  // Phase 9 Notifications & Privacy
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/notifications',
+    tags: ['Notifications'],
+    summary: 'List authenticated user notifications with keyset cursor pagination',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Keyset paginated notifications feed',
+        content: { 'application/json': { schema: NotificationsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/notifications/{notificationId}/read',
+    tags: ['Notifications'],
+    summary: 'Mark a notification as read',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ notificationId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Notification marked read',
+        content: { 'application/json': { schema: NotificationResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/notifications/read-all',
+    tags: ['Notifications'],
+    summary: 'Mark all unread notifications as read',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'All notifications marked read',
+        content: { 'application/json': { schema: MessageAckResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/users/me/notification-preferences',
+    tags: ['Notifications'],
+    summary: 'Get authenticated user notification preferences',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Notification preferences',
+        content: { 'application/json': { schema: NotificationPreferencesResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/users/me/notification-preferences',
+    tags: ['Notifications'],
+    summary: 'Update authenticated user notification preferences',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: {
+        content: { 'application/json': { schema: UpdateNotificationPreferencesRequestSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Updated notification preferences',
+        content: { 'application/json': { schema: NotificationPreferencesResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/users/me/data-export-requests',
+    tags: ['Privacy'],
+    summary: 'Request DPDPA personal data archive export',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      201: {
+        description: 'Data export archive generated',
+        content: { 'application/json': { schema: DataExportJobResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/users/me/data-export-requests',
+    tags: ['Privacy'],
+    summary: 'List authenticated user DPDPA data export jobs',
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Data export jobs list',
+        content: { 'application/json': { schema: DataExportJobsListResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/users/me/data-export-requests/{jobId}',
+    tags: ['Privacy'],
+    summary: 'Get a single DPDPA data export job status',
+    security: [{ bearerAuth: [] }],
+    request: { params: z.object({ jobId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Data export job detail',
+        content: { 'application/json': { schema: DataExportJobResponseSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/users/me/deletion-requests',
+    tags: ['Privacy'],
+    summary: 'Request DPDPA account deletion (blocks active bookings, revokes sessions)',
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: RequestAccountDeletionSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Account scheduled for anonymization and sessions revoked',
+        content: { 'application/json': { schema: AccountDeletionResponseSchema } },
       },
     },
   });

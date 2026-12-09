@@ -17,7 +17,8 @@ import { stripImageMetadata } from './exif-stripper.js';
 import type { StoragePort } from './storage.port.js';
 import { type SupportedUploadKind, validateUploadedBinary } from './upload-validator.js';
 
-export type FileAccessScope = 'TECH_KYC' | 'ORG_KYC' | 'REQUEST_PHOTO' | 'SERVICE_EVIDENCE';
+export type FileAccessScope =
+  'TECH_KYC' | 'ORG_KYC' | 'REQUEST_PHOTO' | 'SERVICE_EVIDENCE' | 'DATA_EXPORT';
 
 export interface StoredFileRecord {
   id: string;
@@ -108,6 +109,46 @@ export class FileStorageService {
     } catch (error) {
       await this.storage.deleteObject(validated.storageKey).catch(() => undefined);
       throw error;
+    }
+  }
+
+  async storeGeneratedExportFile(params: {
+    buffer: Buffer;
+    originalFilename: string;
+    ownerUserId: string;
+  }): Promise<StoredFileRecord> {
+    const sha256 = crypto.createHash('sha256').update(params.buffer).digest('hex');
+    const storageKey = `data_export/${crypto.randomUUID()}.json`;
+    await this.storage.putObject({ key: storageKey, buffer: params.buffer });
+    try {
+      const [inserted] = await this.db
+        .insert(fileObjects)
+        .values({
+          storageKey,
+          originalFilename: params.originalFilename,
+          mimeType: 'application/json',
+          byteSize: params.buffer.length,
+          sha256,
+          uploadedByUserId: params.ownerUserId,
+          ownerUserId: params.ownerUserId,
+          organizationId: null,
+          accessScope: 'DATA_EXPORT',
+        })
+        .returning();
+      if (!inserted) throw new Error('Failed to persist data export file');
+      return {
+        id: inserted.id,
+        originalFilename: inserted.originalFilename,
+        mimeType: inserted.mimeType,
+        byteSize: inserted.byteSize,
+        sha256: inserted.sha256,
+        accessScope: inserted.accessScope,
+        downloadPath: `/api/v1/files/${inserted.id}`,
+        createdAt: inserted.createdAt,
+      };
+    } catch (err) {
+      await this.storage.deleteObject(storageKey).catch(() => undefined);
+      throw err;
     }
   }
 

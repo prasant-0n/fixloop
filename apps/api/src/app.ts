@@ -75,6 +75,10 @@ import { BookingsFacade } from './modules/bookings/bookings.facade.js';
 import { BookingsService } from './modules/bookings/bookings.service.js';
 import { BookingsController } from './modules/bookings/bookings.controller.js';
 import { createBookingsRouters } from './modules/bookings/bookings.routes.js';
+import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
+import { NotificationsController } from './modules/notifications/notifications.controller.js';
+import { createNotificationsRouters } from './modules/notifications/notifications.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -308,6 +312,14 @@ export function createApp(deps: AppDependencies): Express {
       maxImageUploadBytes: deps.env.MAX_IMAGE_UPLOAD_BYTES,
     });
 
+    const notificationsRepo = new NotificationsRepository(deps.db);
+    const notificationsService = new NotificationsService(notificationsRepo, fileStorageService);
+    const notificationsController = new NotificationsController(notificationsService);
+    const { notificationsRouter, usersMeRouter } = createNotificationsRouters({
+      controller: notificationsController,
+      authenticate,
+    });
+
     const quotationsRepo = new QuotationsRepository(deps.db);
     const quotationsService = new QuotationsService({
       repo: quotationsRepo,
@@ -340,6 +352,8 @@ export function createApp(deps: AppDependencies): Express {
     v1.use('/change-orders', changeOrdersRouter);
     v1.use('/bookings', bookingsRouter);
     v1.use('/reschedule-requests', rescheduleRequestsRouter);
+    v1.use('/notifications', notificationsRouter);
+    v1.use('/users', usersMeRouter);
     v1.use('/organizations', orgServicesRouter);
     v1.use('/organizations', organizationsRouter);
     v1.use('/technicians', technicianQuotationsRouter);

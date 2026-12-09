@@ -20762,4 +20762,820 @@ paths:
                   - message
                   - data
                   - meta
+  /api/v1/notifications:
+    get:
+      tags:
+        - Notifications
+      summary: List authenticated user notifications with keyset cursor pagination
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Keyset paginated notifications feed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      notifications:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            eventId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            eventName:
+                              type: string
+                            category:
+                              type: string
+                              enum:
+                                - BOOKINGS
+                                - QUOTATIONS
+                                - KYC
+                                - SYSTEM
+                            title:
+                              type: string
+                            body:
+                              type: string
+                            actionPath:
+                              type:
+                                - string
+                                - "null"
+                            isRead:
+                              type: boolean
+                            readAt:
+                              type:
+                                - string
+                                - "null"
+                            createdAt:
+                              type: string
+                          required:
+                            - id
+                            - eventId
+                            - eventName
+                            - category
+                            - title
+                            - body
+                            - actionPath
+                            - isRead
+                            - readAt
+                            - createdAt
+                      unreadCount:
+                        type: integer
+                        minimum: 0
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - notifications
+                      - unreadCount
+                      - nextCursor
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/notifications/{notificationId}/read:
+    patch:
+      tags:
+        - Notifications
+      summary: Mark a notification as read
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: notificationId
+          in: path
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      eventId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      eventName:
+                        type: string
+                      category:
+                        type: string
+                        enum:
+                          - BOOKINGS
+                          - QUOTATIONS
+                          - KYC
+                          - SYSTEM
+                      title:
+                        type: string
+                      body:
+                        type: string
+                      actionPath:
+                        type:
+                          - string
+                          - "null"
+                      isRead:
+                        type: boolean
+                      readAt:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                    required:
+                      - id
+                      - eventId
+                      - eventName
+                      - category
+                      - title
+                      - body
+                      - actionPath
+                      - isRead
+                      - readAt
+                      - createdAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/notifications/read-all:
+    post:
+      tags:
+        - Notifications
+      summary: Mark all unread notifications as read
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All notifications marked read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      acknowledged:
+                        type: boolean
+                    required:
+                      - acknowledged
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/me/notification-preferences:
+    get:
+      tags:
+        - Notifications
+      summary: Get authenticated user notification preferences
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Notification preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      inAppEnabled:
+                        type: boolean
+                      emailEnabled:
+                        type: boolean
+                      marketingOptIn:
+                        type: boolean
+                      updatedAt:
+                        type: string
+                    required:
+                      - inAppEnabled
+                      - emailEnabled
+                      - marketingOptIn
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    patch:
+      tags:
+        - Notifications
+      summary: Update authenticated user notification preferences
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inAppEnabled:
+                  type: boolean
+                emailEnabled:
+                  type: boolean
+                marketingOptIn:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated notification preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      inAppEnabled:
+                        type: boolean
+                      emailEnabled:
+                        type: boolean
+                      marketingOptIn:
+                        type: boolean
+                      updatedAt:
+                        type: string
+                    required:
+                      - inAppEnabled
+                      - emailEnabled
+                      - marketingOptIn
+                      - updatedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/me/data-export-requests:
+    post:
+      tags:
+        - Privacy
+      summary: Request DPDPA personal data archive export
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Data export archive generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - PROCESSING
+                          - COMPLETED
+                          - FAILED
+                      fileId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      downloadPath:
+                        type:
+                          - string
+                          - "null"
+                      errorMessage:
+                        type:
+                          - string
+                          - "null"
+                      requestedAt:
+                        type: string
+                      completedAt:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - id
+                      - status
+                      - fileId
+                      - downloadPath
+                      - errorMessage
+                      - requestedAt
+                      - completedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+    get:
+      tags:
+        - Privacy
+      summary: List authenticated user DPDPA data export jobs
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Data export jobs list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      jobs:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            status:
+                              type: string
+                              enum:
+                                - PENDING
+                                - PROCESSING
+                                - COMPLETED
+                                - FAILED
+                            fileId:
+                              type:
+                                - string
+                                - "null"
+                              format: uuid
+                            downloadPath:
+                              type:
+                                - string
+                                - "null"
+                            errorMessage:
+                              type:
+                                - string
+                                - "null"
+                            requestedAt:
+                              type: string
+                            completedAt:
+                              type:
+                                - string
+                                - "null"
+                          required:
+                            - id
+                            - status
+                            - fileId
+                            - downloadPath
+                            - errorMessage
+                            - requestedAt
+                            - completedAt
+                    required:
+                      - jobs
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/me/data-export-requests/{jobId}:
+    get:
+      tags:
+        - Privacy
+      summary: Get a single DPDPA data export job status
+      security:
+        - bearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: jobId
+          in: path
+      responses:
+        "200":
+          description: Data export job detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - PROCESSING
+                          - COMPLETED
+                          - FAILED
+                      fileId:
+                        type:
+                          - string
+                          - "null"
+                        format: uuid
+                      downloadPath:
+                        type:
+                          - string
+                          - "null"
+                      errorMessage:
+                        type:
+                          - string
+                          - "null"
+                      requestedAt:
+                        type: string
+                      completedAt:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - id
+                      - status
+                      - fileId
+                      - downloadPath
+                      - errorMessage
+                      - requestedAt
+                      - completedAt
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+  /api/v1/users/me/deletion-requests:
+    post:
+      tags:
+        - Privacy
+      summary: Request DPDPA account deletion (blocks active bookings, revokes sessions)
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 300
+                  default: User requested account deletion under DPDPA
+                confirmText:
+                  type: string
+                  enum:
+                    - DELETE MY ACCOUNT
+              required:
+                - confirmText
+      responses:
+        "200":
+          description: Account scheduled for anonymization and sessions revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      accountStatus:
+                        type: string
+                      sessionsRevoked:
+                        type: boolean
+                      anonymizationScheduled:
+                        type: boolean
+                    required:
+                      - accountStatus
+                      - sessionsRevoked
+                      - anonymizationScheduled
+                  meta:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            minimum: 1
+                          limit:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          total:
+                            type: integer
+                            minimum: 0
+                          totalPages:
+                            type: integer
+                            minimum: 0
+                        required:
+                          - page
+                          - limit
+                          - total
+                          - totalPages
+                    required:
+                      - requestId
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
 webhooks: {}

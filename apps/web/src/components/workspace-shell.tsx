@@ -3,9 +3,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { AuthSessionDto, RoleKey } from '@fixloop/contracts';
+import type {
+  AuthSessionDto,
+  DataExportJobDto,
+  NotificationDto,
+  NotificationPreferencesDto,
+  RoleKey,
+} from '@fixloop/contracts';
 import {
+  Alert,
   Button,
+  Checkbox,
   CommandPalette,
   DataTable,
   DropdownMenu,
@@ -13,6 +21,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Input,
+  Label,
   Sheet,
   SheetBody,
   SheetContent,
@@ -27,9 +37,12 @@ import {
 } from '@fixloop/ui';
 import {
   AlertTriangle,
+  Bell,
   Calendar,
+  Check,
   ChevronDown,
   Command as CommandIcon,
+  Download,
   FileText,
   Home,
   LogOut,
@@ -45,7 +58,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiRequest, refreshSessionIfPossible } from '@/lib/api-client';
+import { apiRequest, downloadProtectedFile, refreshSessionIfPossible } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth-store';
 import { BrandMark } from './public-chrome';
 
@@ -126,6 +139,16 @@ export function WorkspaceShell({
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessions, setSessions] = useState<AuthSessionDto[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsList, setNotificationsList] = useState<NotificationDto[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [prefs, setPrefs] = useState<NotificationPreferencesDto | null>(null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [exportsList, setExportsList] = useState<DataExportJobDto[]>([]);
+  const [requestingExport, setRequestingExport] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -167,6 +190,112 @@ export function WorkspaceShell({
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
+  };
+
+  const openNotificationsDrawer = async () => {
+    setNotificationsOpen(true);
+    setNotificationsLoading(true);
+    try {
+      const [inbox, pref] = await Promise.all([
+        apiRequest<{ notifications: NotificationDto[]; unreadCount: number }>(
+          '/notifications?limit=25',
+        ),
+        apiRequest<NotificationPreferencesDto>('/users/me/notification-preferences'),
+      ]);
+      setNotificationsList(inbox.notifications);
+      setUnreadCount(inbox.unreadCount);
+      setPrefs(pref);
+    } catch {
+      toast.error('Unable to load notifications');
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  const markNotificationRead = async (item: NotificationDto) => {
+    if (!item.isRead) {
+      try {
+        await apiRequest(`/notifications/${item.id}/read`, { method: 'PATCH' });
+        setNotificationsList((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+      } catch {
+        toast.error('Unable to mark notification read');
+      }
+    }
+    if (item.actionPath) {
+      setNotificationsOpen(false);
+      router.push(item.actionPath);
+    }
+  };
+
+  const markAllNotificationsRead = async () => {
+    try {
+      await apiRequest('/notifications/read-all', { method: 'POST' });
+      setNotificationsList((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      toast.error('Unable to mark all notifications read');
+    }
+  };
+
+  const togglePref = async (key: 'inAppEnabled' | 'emailEnabled', value: boolean) => {
+    try {
+      const updated = await apiRequest<NotificationPreferencesDto>(
+        '/users/me/notification-preferences',
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ [key]: value }),
+        },
+      );
+      setPrefs(updated);
+      toast.success('Notification preferences updated');
+    } catch {
+      toast.error('Unable to update preference');
+    }
+  };
+
+  const openPrivacyDrawer = async () => {
+    setPrivacyOpen(true);
+    try {
+      const res = await apiRequest<{ jobs: DataExportJobDto[] }>('/users/me/data-export-requests');
+      setExportsList(res.jobs);
+    } catch {
+      toast.error('Unable to load data export history');
+    }
+  };
+
+  const generateDataExport = async () => {
+    setRequestingExport(true);
+    try {
+      const created = await apiRequest<DataExportJobDto>('/users/me/data-export-requests', {
+        method: 'POST',
+      });
+      setExportsList((prev) => [created, ...prev]);
+      toast.success('DPDPA JSON export generated');
+    } catch {
+      toast.error('Unable to generate personal data export');
+    } finally {
+      setRequestingExport(false);
+    }
+  };
+
+  const requestAccountDeletion = async () => {
+    setDeletingAccount(true);
+    try {
+      await apiRequest('/users/me/deletion-requests', {
+        method: 'POST',
+        body: JSON.stringify({ confirmText: deleteConfirm }),
+      });
+      clearSession();
+      toast.success('Account deletion scheduled and active sessions revoked');
+      router.push('/login');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to request account deletion');
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const openSessionsDrawer = async () => {
@@ -438,6 +567,21 @@ export function WorkspaceShell({
             </Button>
 
             <Button
+              variant="outline"
+              size="icon"
+              aria-label="Open notifications"
+              className="relative"
+              onClick={() => void openNotificationsDrawer()}
+            >
+              <Bell className="h-4 w-4" strokeWidth={1.5} />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-medium text-white tabular-nums">
+                  {unreadCount}
+                </span>
+              )}
+            </Button>
+
+            <Button
               variant="ghost"
               size="icon"
               aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -477,6 +621,10 @@ export function WorkspaceShell({
                 <DropdownMenuItem onSelect={() => void openSessionsDrawer()}>
                   <Shield className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                   <span>Active sessions</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void openPrivacyDrawer()}>
+                  <Download className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+                  <span>Privacy & DPDPA export</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void handleLogoutAll()}>
                   <LogOut className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
@@ -533,6 +681,160 @@ export function WorkspaceShell({
               data={sessions}
               emptyMessage="No active sessions found"
             />
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+
+      {/* Notifications Slide-Over Drawer */}
+      <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+        <SheetContent side="right" size="md" className="p-0">
+          <SheetHeader>
+            <div className="flex items-center justify-between gap-2 pr-6">
+              <SheetTitle>Notifications ({unreadCount} unread)</SheetTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={unreadCount === 0}
+                onClick={() => void markAllNotificationsRead()}
+              >
+                <Check className="mr-1 h-3.5 w-3.5" strokeWidth={1.5} />
+                Mark all read
+              </Button>
+            </div>
+            <SheetDescription>
+              Delivered reliably via PostgreSQL transactional outbox and BullMQ workers.
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody className="space-y-5">
+            {prefs && (
+              <div className="flex flex-wrap gap-4 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 text-xs">
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={prefs.inAppEnabled}
+                    onCheckedChange={(v) => void togglePref('inAppEnabled', Boolean(v))}
+                  />
+                  <span>In-app inbox</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={prefs.emailEnabled}
+                    onCheckedChange={(v) => void togglePref('emailEnabled', Boolean(v))}
+                  />
+                  <span>Email updates</span>
+                </label>
+              </div>
+            )}
+
+            {notificationsLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : notificationsList.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">No notifications delivered yet.</p>
+            ) : (
+              <div className="divide-y divide-[var(--border-hairline)] rounded-[8px] border border-[var(--border-hairline)]">
+                {notificationsList.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => void markNotificationRead(n)}
+                    className={`w-full px-4 py-3 text-left text-xs transition-colors hover:bg-[var(--bg-subtle)]/50 ${
+                      n.isRead ? 'opacity-75' : 'bg-[var(--bg-surface)] font-medium'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--text-primary)]">{n.title}</span>
+                      <StatusDot tone={n.isRead ? 'neutral' : 'accent'}>
+                        {n.isRead ? 'Read' : 'New'}
+                      </StatusDot>
+                    </div>
+                    <p className="mt-1 text-[var(--text-secondary)]">{n.body}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+
+      {/* DPDPA Privacy & Export Slide-Over Drawer */}
+      <Sheet open={privacyOpen} onOpenChange={setPrivacyOpen}>
+        <SheetContent side="right" size="md" className="p-0">
+          <SheetHeader>
+            <SheetTitle>Privacy & DPDPA data rights</SheetTitle>
+            <SheetDescription>
+              Download your portable JSON archive or request account anonymization.
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody className="space-y-6 text-xs">
+            <div className="space-y-3 rounded-[8px] border border-[var(--border-hairline)] p-4">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-[var(--text-primary)]">
+                  Personal data archive
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={requestingExport}
+                  onClick={() => void generateDataExport()}
+                >
+                  {requestingExport ? 'Generating...' : 'Export JSON'}
+                </Button>
+              </div>
+              {exportsList.map((job) => (
+                <div
+                  key={job.id}
+                  className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2"
+                >
+                  <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                    {new Date(job.requestedAt).toLocaleString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
+                    })}
+                  </span>
+                  {job.downloadPath && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        void downloadProtectedFile(
+                          job.downloadPath!,
+                          `fixloop-export-${job.id}.json`,
+                        )
+                      }
+                    >
+                      Download JSON
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3 rounded-[8px] border border-[var(--status-danger)]/30 p-4">
+              <Alert tone="danger">
+                Account deletion revokes all sessions and anonymizes PII once active bookings close.
+              </Alert>
+              <div className="space-y-1.5">
+                <Label htmlFor="dpdpa-delete-confirm">Type DELETE MY ACCOUNT to confirm</Label>
+                <Input
+                  id="dpdpa-delete-confirm"
+                  value={deleteConfirm}
+                  onChange={(e) => setDeleteConfirm(e.target.value)}
+                  placeholder="DELETE MY ACCOUNT"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={deletingAccount || deleteConfirm !== 'DELETE MY ACCOUNT'}
+                onClick={() => void requestAccountDeletion()}
+              >
+                {deletingAccount ? 'Processing...' : 'Request account deletion'}
+              </Button>
+            </div>
           </SheetBody>
         </SheetContent>
       </Sheet>

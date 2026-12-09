@@ -57,6 +57,13 @@
       "when": 1796813770395,
       "tag": "0007_fat_living_mummy",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796815701724,
+      "tag": "0008_safe_greymalkin",
+      "breakpoints": true
     }
   ]
 }
